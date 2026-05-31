@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hakem Atama Yönetim Sistemi v10 - 5 Akıllı Kural</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1a3a5c; --primary-light: #2563a8;
+    --accent: #e8a020; --accent-light: #f5c842;
+    --success: #1a7a4a; --danger: #c0392b; --warning: #d97706;
+    --bg: #f0f4f8; --surface: #ffffff; --surface2: #f8fafc;
+    --border: #d1dae6; --text: #1a2535; --text2: #4a5a72; --text3: #8a97aa;
+    --easy: #1a7a4a; --mid: #d97706; --hard: #c0392b;
+    --easy-bg: #e8f5ee; --mid-bg: #fef3cd; --hard-bg: #fce8e8;
+    --radius: 8px; --radius-lg: 12px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08); --shadow-lg: 0 4px 20px rgba(0,0,0,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+  .app-header { background: var(--primary); color: #fff; display: flex; align-items: stretch; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+  .logo { background: var(--accent); padding: 12px 18px; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; white-space: nowrap; letter-spacing: 0.5px; }
+  .logo svg { width: 24px; height: 24px; }
+  nav { display: flex; flex: 1; overflow-x: auto; }
+  .nav-btn { background: none; border: none; color: rgba(255,255,255,0.72); padding: 0 15px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; border-bottom: 3px solid transparent; transition: all 0.15s; white-space: nowrap; }
+  .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+  .nav-btn.active { color: #fff; border-bottom-color: var(--accent); background: rgba(255,255,255,0.1); }
+  .nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .save-indicator { display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 11px; color: rgba(255,255,255,0.55); white-space: nowrap; }
+  .save-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; flex-shrink: 0; transition: background 0.3s; }
+
+  .page { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+  .page-title { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+
+  .tbl-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--primary); color: #fff; padding: 9px 10px; text-align: left; font-weight: 600; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--surface2); }
+  tbody tr:hover { background: #e8f0fb; }
+  tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; min-width: 110px; flex: 1; }
+  label { font-size: 12px; font-weight: 600; color: var(--text2); }
+  input, select, textarea { border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 9px; font-size: 13px; color: var(--text); background: var(--surface); transition: border-color 0.15s; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(37,99,168,0.12); }
+  input[type="checkbox"] { width: auto; }
+
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; border-radius: var(--radius); border: 1px solid; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.15s; white-space: nowrap; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-accent:hover { background: var(--accent-light); color: #333; }
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+  .btn-success:hover { opacity: 0.88; }
+  .btn-warning { background: var(--warning); color: #fff; border-color: var(--warning); }
+  .btn-warning:hover { opacity: 0.88; }
+  .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn-danger:hover { opacity: 0.88; }
+  .btn-outline { background: transparent; color: var(--primary); border-color: var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: #fff; }
+  .btn-sm { padding: 3px 8px; font-size: 11px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .badge-easy { background: var(--easy-bg); color: var(--easy); }
+  .badge-mid { background: var(--mid-bg); color: var(--mid); }
+  .badge-hard { background: var(--hard-bg); color: var(--hard); }
+  .badge-ref { background: #e8f0fb; color: var(--primary); }
+  .badge-assist { background: #e8f5ee; color: var(--success); }
+  .badge-observer { background: #e8e8fc; color: #5b21b6; }
+  .badge-yes { background: #e8f5ee; color: var(--success); }
+  .badge-no { background: var(--hard-bg); color: var(--danger); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .stat-label { font-size: 10px; color: var(--text3); margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+
+  .import-zone { border: 2px dashed var(--border); border-radius: var(--radius-lg); padding: 18px; text-align: center; cursor: pointer; transition: all 0.15s; margin-bottom: 10px; }
+  .import-zone:hover { border-color: var(--primary-light); background: rgba(37,99,168,0.04); }
+  .import-zone input { display: none; }
+  .import-zone svg { width: 30px; height: 30px; margin-bottom: 6px; color: var(--text3); }
+  .import-zone p { font-size: 13px; color: var(--text2); margin-bottom: 3px; }
+  .import-zone span { font-size: 11px; color: var(--text3); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 500; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius-lg); padding: 22px; width: 100%; max-width: 580px; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+  .modal-header { font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-close { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text3); line-height: 1; padding: 0; }
+  .modal-close:hover { color: var(--danger); }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  #toast { position: fixed; bottom: 22px; right: 22px; background: var(--primary); color: #fff; padding: 11px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 9999; transform: translateY(80px); opacity: 0; transition: all 0.28s; }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: var(--success); }
+  #toast.error { background: var(--danger); }
+
+  .flex { display: flex; align-items: center; gap: 8px; }
+  .ml-auto { margin-left: auto; }
+  .text-muted { color: var(--text3); font-size: 12px; }
+
+  @media print { .app-header, .btn, .import-zone, #toast, .modal-bg { display: none !important; } }
+
+  /* OKUL MAÇ ATAMALARI YAZDIR TABLOSU */
+  .atama-tablo-bolum { margin-top: 28px; }
+  .atama-tablo-baslik { font-size: 18px; font-weight: 800; color: var(--primary); border-bottom: 3px solid var(--primary); padding-bottom: 6px; margin-bottom: 16px; display:flex; align-items:center; justify-content:space-between; }
+  .atama-mac-tablo { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-family: Arial, sans-serif; font-size: 11px; }
+  .atama-mac-tablo .tr-tarih td { background: #FFFF00; font-weight: 800; font-size: 11px; border: 1px solid #888; padding: 4px 8px; }
+  .atama-mac-tablo .tr-takim td { background: #FCFCFC; border: 1px solid #bbb; padding: 4px 8px; }
+  .atama-mac-tablo .tr-hakem td { background: #FCFCFC; border: 1px solid #bbb; padding: 4px 8px; border-top: none; }
+  .atama-mac-tablo .tr-tarih .td-tarih { width: 38%; }
+  .atama-mac-tablo .tr-tarih .td-spor  { width: 10%; text-align:center; }
+  .atama-mac-tablo .tr-tarih .td-stat  { width: 52%; }
+  .atama-mac-tablo .tr-takim .td-takim { width: 38%; }
+  .atama-mac-tablo .tr-takim .td-kef   { width: 10%; text-align:center; font-weight:700; }
+  .atama-mac-tablo .tr-takim .td-bos   { width: 18%; }
+  .atama-mac-tablo .tr-takim .td-saat  { width: 34%; font-weight:700; text-align:right; }
+  .atama-mac-tablo .tr-hakem .td-hakemler { width: 55%; }
+  .atama-mac-tablo .tr-hakem .td-goz      { width: 45%; }
+  @media print {
+    .no-print { display: none !important; }
+    .atama-tablo-bolum { display: block !important; }
+    .atama-mac-tablo { page-break-inside: avoid; }
+    body { background: white !important; }
+  }
+
+  .observer-select { min-width: 180px; }
+  .assign-checkbox { transform: scale(1.1); margin-right: 6px; cursor: pointer; }
+
+  /* TAKVİM STİLLERİ */
+  .cal-wrapper { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; background: var(--primary); color: #fff; padding: 8px 12px; }
+  .cal-header span { font-weight: 700; font-size: 14px; }
+  .cal-nav { background: none; border: none; color: #fff; cursor: pointer; font-size: 18px; padding: 2px 8px; border-radius: 4px; }
+  .cal-nav:hover { background: rgba(255,255,255,0.2); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-day-name { background: var(--surface2); text-align: center; font-size: 11px; font-weight: 700; color: var(--text2); padding: 5px 2px; border-bottom: 1px solid var(--border); }
+  .cal-day { text-align: center; padding: 6px 2px; font-size: 12px; cursor: pointer; border: 1px solid transparent; border-radius: 4px; margin: 1px; transition: all 0.12s; color: var(--text); min-height: 32px; display: flex; align-items: center; justify-content: center; }
+  .cal-day:hover:not(.cal-empty):not(.cal-past) { background: rgba(37,99,168,0.12); border-color: var(--primary-light); }
+  .cal-day.cal-today { font-weight: 700; color: var(--primary-light); }
+  .cal-day.cal-mazeret { background: #fce8e8; color: var(--danger); font-weight: 700; border-color: var(--danger); }
+  .cal-day.cal-mac { background: #e8f0fb; color: var(--primary); }
+  .cal-day.cal-mazeret.cal-mac { background: linear-gradient(135deg, #fce8e8 50%, #e8f0fb 50%); }
+  .cal-day.cal-empty { cursor: default; }
+  .cal-day.cal-past { color: var(--text3); cursor: default; }
+  .cal-legend { display: flex; gap: 12px; padding: 8px 12px; background: var(--surface2); border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .cal-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .cal-legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .mazeret-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 28px; }
+  .mazeret-tag { display: inline-flex; align-items: center; gap: 4px; background: #fce8e8; color: var(--danger); border: 1px solid var(--danger); border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .mazeret-tag button { background: none; border: none; cursor: pointer; color: var(--danger); font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
+  .mazeret-tag button:hover { color: #8b0000; }
+
+  /* TAKVİM SEKMELERİ */
+  .cal-tab-bar { display: flex; gap: 0; margin-bottom: 0; border-bottom: 2px solid var(--border); }
+  .cal-tab { padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); border-bottom: none; background: var(--surface2); color: var(--text2); border-radius: var(--radius) var(--radius) 0 0; margin-right: 4px; transition: all 0.15s; }
+  .cal-tab.active { background: var(--surface); color: var(--primary); border-color: var(--primary); border-bottom: 2px solid var(--surface); margin-bottom: -2px; }
+  .cal-tab:hover:not(.active) { background: var(--bg); }
+  .cal-tab-content { display: none; }
+  .cal-tab-content.active { display: block; }
+
+  /* YENİ ÖZELLİKLER */
+  .yedek-info { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: var(--radius); padding: 8px 12px; margin-top: 8px; font-size: 12px; }
+  .yedek-hakem-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .yedek-hakem-row:last-child { border-bottom: none; }
+  .badge-yedek1 { background: #dbeafe; color: #1d4ed8; }
+  .badge-yedek2 { background: #dcfce7; color: #15803d; }
+  .badge-ambargo { background: #fce8e8; color: var(--danger); font-size: 10px; }
+  .badge-akraba { background: #f3e8ff; color: #7c3aed; font-size: 10px; }
+
+  /* OKUL MAÇ & KLASÖR */
+  .okul-secili-row { background: #fef9e7 !important; }
+  .klasor-kart { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .klasor-kart-bilgi { flex: 1; }
+  .klasor-kart-ad { font-weight: 700; color: var(--primary); font-size: 14px; }
+  .klasor-kart-tarih { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .klasor-kart-sayac { font-size: 11px; color: var(--text2); margin-top: 4px; }
+  .klasor-detay-kart { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+  .blok-ata-badge { background: #fef3cd; color: var(--warning); border: 1px solid var(--accent); border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+  .klasor-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .klasor-grid-2 { grid-template-columns: 1fr; } }
+  .seyahat-kart { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .akraba-cb { display: inline-flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 3px 10px; font-size: 12px; cursor: pointer; transition: all 0.12s; }
+  .akraba-cb:hover { border-color: #7c3aed; background: #f3e8ff; }
+  .akraba-cb.selected { background: #f3e8ff; border-color: #7c3aed; color: #7c3aed; font-weight: 700; }
+  .eleme-nedeni { font-size: 10px; color: var(--danger); background: #fce8e8; border-radius: 3px; padding: 1px 5px; margin-left: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>HAK-SİS</div>
+  <nav>
+    <button class="nav-btn active" onclick="showPage('p-hakemler', event)">👥 Hakemler</button>
+    <button class="nav-btn" onclick="showPage('p-maclar', event)">📅 Maç Listesi</button>
+    <button class="nav-btn" onclick="showPage('p-atama', event)">🛡️ Atama</button>
+    <button class="nav-btn" onclick="showPage('p-okul', event)">🏫 Okul Maçları</button>
+    <button class="nav-btn" onclick="showPage('p-klasor', event)">📁 Atama Klasörü</button>
+    <button class="nav-btn" onclick="showPage('p-gozlemci', event)">👁️ Gözlemciler</button>
+    <button class="nav-btn" onclick="showPage('p-karne', event)">📊 Karne</button>
+    <button class="nav-btn" onclick="showPage('p-import', event)">📂 İçe Aktar</button>
+    <button class="nav-btn" onclick="exportExcel()">📎 Excel İndir</button>
+    <button class="nav-btn" onclick="exportPDF()">🖨️ PDF İndir</button>
+  </nav>
+  <div class="save-indicator"><div class="save-dot" id="save-dot"></div><span id="save-text">Kaydedildi</span></div>
+</div>
+
+<!-- HAKEMLER -->
+<div id="p-hakemler" class="page active">
+  <div class="page-title">👥 Hakem Yönetimi</div>
+  <div class="stats-row" id="stats-hakemler"></div>
+  <div class="card"><div class="card-title">➕ Yeni Hakem Ekle</div>
+    <div class="form-row">
+      <div class="form-group"><label>Ad</label><input type="text" id="h-ad"/></div>
+      <div class="form-group"><label>Soyad</label><input type="text" id="h-soyad"/></div>
+      <div class="form-group"><label>Seviye</label><select id="h-seviye"><option value="kolay">Kolay</option><option value="orta" selected>Orta</option><option value="zor">Zor</option></select></div>
+      <div class="form-group"><label>Rol</label><select id="h-rol"><option value="orta">Orta</option><option value="yardimci">Yardımcı</option><option value="her ikisi">Her İkisi</option></select></div>
+      <div class="form-group"><label>Rating (0-10)</label><input type="number" id="h-not" min="0" max="10" step="0.1"/></div>
+      <div class="form-group"><button class="btn btn-primary" onclick="addHakem()">➕ Ekle</button></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Pzt Toplantı</label><select id="h-pzt"><option value="evet">Evet</option><option value="hayir">Hayır</option></select></div>
+      <div class="form-group"><label>Sal İdman</label><select id="h-sal"><option value="evet">Evet</option><option value="hayir">Hayır</option></select></div>
+      <div class="form-group"><label>Per İdman</label><select id="h-per"><option value="evet">Evet</option><option value="hayir">Hayır</option></select></div>
+      <div class="form-group"><label>Mazeret (gg.aa.yyyy)</label><input type="text" id="h-mazeret" placeholder="Örn: 15.06.2025, 16.06.2025"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:2"><label>🚫 Sorunlu/Yönetemeyeceği Kulüpler <span style="font-weight:400;color:var(--text3)">(virgülle ayır)</span></label><input type="text" id="h-ambargo" placeholder="Örn: Takım A, Takım B"/></div>
+      <div class="form-group" style="flex:2"><label>👨‍👩‍👧 Akraba Olduğu Hakem ID'leri <span style="font-weight:400;color:var(--text3)">(otomatik — düzenleme ekranından ayarlanır)</span></label><input type="text" id="h-akraba" placeholder="Kaydetmeden önce düzenleme ekranını kullanın" readonly style="background:var(--surface2)"/></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">📋 Hakem Listesi</div><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Ad Soyad</th><th>Seviye</th><th>Rol</th><th>Rating</th><th>Pzt</th><th>Sal</th><th>Per</th><th>Maç</th><th>Mazeret</th><th>🚫 Ambargo</th><th>👨‍👩‍👧 Akraba</th><th>İşlem</th></tr></thead><tbody id="hakem-tbody"></tbody></table></div></div>
+</div>
+
+<!-- MAÇLAR -->
+<div id="p-maclar" class="page">
+  <div class="page-title">📅 Maç Listesi</div>
+  <div class="stats-row" id="stats-maclar"></div>
+  <div class="card"><div class="card-title">➕ Yeni Maç Ekle</div>
+    <div class="form-row">
+      <div class="form-group"><label>Maç No</label><input type="text" id="m-no"/></div>
+      <div class="form-group"><label>Tarih</label><input type="date" id="m-tarih"/></div>
+      <div class="form-group"><label>Saat</label><input type="time" id="m-saat"/></div>
+      <div class="form-group"><label>Kategori</label><input type="text" id="m-kategori"/></div>
+      <div class="form-group"><label>Stat</label><input type="text" id="m-stat"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Ev Sahibi</label><input type="text" id="m-ev"/></div>
+      <div class="form-group"><label>Misafir</label><input type="text" id="m-misafir"/></div>
+      <div class="form-group"><label>Zorluk</label><select id="m-zorluk"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option></select></div>
+      <div class="form-group"><button class="btn btn-primary" onclick="addMac()">➕ Ekle</button></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">📋 Maç Listesi</div><div class="tbl-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Kategori</th><th>Stat</th><th>Ev Sahibi</th><th>Misafir</th><th>Zorluk</th><th>Hakemler</th><th>Gözlemci</th><th>İşlem</th></tr></thead><tbody id="mac-tbody"></tbody></table></div></div>
+</div>
+
+<!-- ATAMA -->
+<div id="p-atama" class="page">
+  <div class="page-title">🛡️ Hakem & Gözlemci Atama</div>
+  <div class="card">
+    <div class="flex" style="flex-wrap:wrap;gap:10px">
+      <div class="form-group"><label>Atama Modu</label><select id="atama-mod"><option value="oncelikli">Öncelikli</option><option value="esit">Eşit Dağılım</option><option value="rating">Rating Bazlı</option><option value="rastgele">🎲 Rastgele</option></select></div>
+      <div class="form-group"><label><input type="checkbox" id="dort-hakem"> 4. Hakem Ekle</label></div>
+      <div class="form-group"><label><input type="checkbox" id="dinlendirme-kural"> Hafta Sonu Dinlendirme</label></div>
+      <div class="form-group"><label><input type="checkbox" id="denge-kural" checked> ⚖️ Denge Kuralı (21 gün)</label></div>
+      <div class="form-group"><label><input type="checkbox" id="yedek-oner" checked> 🔄 Yedek Hakem Öner</label></div>
+      <div><button class="btn btn-accent" onclick="atamaYap()">⚡ Hakem Atamalarını Yap</button></div>
+      <div><button class="btn btn-success" onclick="gozlemciAtamaYap()">👁️ Gözlemci Atamalarını Yap</button></div>
+      <div><button class="btn btn-warning" onclick="dortHakemHepsineAta()">🎯 4. Hakem Hepsine Ata</button></div>
+      <div><button class="btn" style="background:#7c3aed;color:#fff;border-color:#7c3aed" onclick="dortHakemRastgeleHepsine()">🎲 4. Hakem Rastgele Ata</button></div>
+      <div><button class="btn" style="background:#0891b2;color:#fff;border-color:#0891b2" onclick="gozlemciRastgeleHepsine()">🎲 Gözlemci Rastgele Ata</button></div>
+      <div><button class="btn" style="background:#059669;color:#fff;border-color:#059669" onclick="gozlemciHepsineAtaOnayli()">👁️ Her Maça Gözlemci Ata</button></div>
+      <div><button class="btn btn-outline" onclick="kaydetAtamalar()">💾 Tüm Atamaları Kaydet</button></div>
+    </div>
+  </div>
+  <div id="atama-container"></div>
+
+  <!-- STAT ARASI ULAŞIM SÜRELERİ PANELİ -->
+  <div class="card" id="seyahat-panel" style="margin-top:0;border:2px solid #e0e7ff">
+    <div class="card-title" style="cursor:pointer" onclick="document.getElementById('seyahat-body').style.display=document.getElementById('seyahat-body').style.display==='none'?'block':'none'">
+      🗺️ Stat Arası Ulaşım Süreleri <span style="font-weight:400;color:var(--text3);font-size:11px">(Tıkla: aç/kapat)</span>
+    </div>
+    <div id="seyahat-body">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px">İki stat arasındaki ulaşım süresini dakika olarak girin. Sistem, aynı gün birden fazla maça atanan hakemlerin yetişip yetişemeyeceğini bu tabloya göre hesaplar. Maç süresi standart olarak <b>120 dakika</b> eklenir (90 dak. maç + 30 dak. devre arası/duş).</p>
+      <div class="form-row" style="margin-bottom:8px">
+        <div class="form-group"><label>Stat A</label><input type="text" id="st-a" placeholder="Atatürk Stadı"/></div>
+        <div class="form-group"><label>Stat B</label><input type="text" id="st-b" placeholder="Şehir Stadı"/></div>
+        <div class="form-group" style="max-width:120px"><label>Süre (dak.)</label><input type="number" id="st-sure" min="0" max="300" placeholder="30"/></div>
+        <div class="form-group" style="max-width:100px"><button class="btn btn-primary" style="margin-top:18px" onclick="seyahatEkle()">➕ Ekle</button></div>
+      </div>
+      <div id="seyahat-listesi" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- OKUL MAÇ ATAMALARI — YAZDIR TABLOSU -->
+  <div class="atama-tablo-bolum card" id="atama-tablo-bolum" style="display:none">
+    <div class="atama-tablo-baslik">
+      🗓️ Atama Tablosu (Yazdırılabilir)
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm no-print" onclick="document.getElementById('atama-tablo-bolum').style.display='none';document.getElementById('atama-tablo-goster').style.display='inline-flex'">✕ Kapat</button>
+        <button class="btn btn-primary btn-sm no-print" onclick="window.print()">🖨️ Yazdır</button>
+      </div>
+    </div>
+    <div id="atama-tablo-icerik"></div>
+  </div>
+  <div style="margin-top:12px;text-align:center">
+    <button class="btn btn-outline no-print" id="atama-tablo-goster" onclick="renderAtamaTablo()">📄 Atama Tablosunu Göster / Yazdır</button>
+  </div>
+
+  </div>
+</div>
+
+<!-- OKUL MAÇLARI -->
+<div id="p-okul" class="page">
+  <div class="page-title">🏫 Okul Maçları Atama</div>
+  <div class="stats-row" id="stats-okul"></div>
+
+  <!-- Excel yükle -->
+  <div class="card" style="border:2px solid #059669">
+    <div class="card-title" style="color:#059669">📥 Okul Maçları Excel'den Yükle</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="klasor-grid-2">
+      <div>
+        <div class="import-zone" onclick="document.getElementById('file-okul-maclar').click()">
+          <input type="file" id="file-okul-maclar" accept=".xlsx,.xls,.csv" onchange="importOkulMaclar(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Okul maçları Excel dosyasını seçin</p>
+          <span>MacNo, Tarih, Saat, Kategori, Stat, EvSahibi, Misafir, Zorluk</span>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="downloadTemplate('okul-maclar')">📄 Okul Maç Şablonu İndir</button>
+          <button class="btn btn-danger btn-sm" onclick="okulMaclariTemizle()">🗑 Tüm Okul Maçlarını Sil</button>
+        </div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:12px;color:var(--text2)">
+        <b>📋 Excel Sütun Formatı:</b>
+        <ul style="margin-top:8px;padding-left:16px;line-height:2">
+          <li><b>MacNo</b> — Maç numarası (ör: 001)</li>
+          <li><b>Tarih</b> — gg.aa.yyyy veya YYYY-MM-DD</li>
+          <li><b>Saat</b> — SS:DD formatı (ör: 15:00)</li>
+          <li><b>Kategori</b> — Lig/turnuva adı</li>
+          <li><b>Stat</b> — Saha adı</li>
+          <li><b>EvSahibi</b> — Ev okulu</li>
+          <li><b>Misafir</b> — Misafir okul</li>
+          <li><b>Zorluk</b> — kolay / orta / zor</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Okul maçı ekle -->
+  <div class="card"><div class="card-title">➕ Okul Maçı Manuel Ekle</div>
+    <div class="form-row">
+      <div class="form-group"><label>Maç No</label><input type="text" id="om-no"/></div>
+      <div class="form-group"><label>Tarih</label><input type="date" id="om-tarih"/></div>
+      <div class="form-group"><label>Saat</label><input type="time" id="om-saat"/></div>
+      <div class="form-group"><label>Kategori / Lig</label><input type="text" id="om-kategori" placeholder="Okul Ligi A"/></div>
+      <div class="form-group"><label>Stat / Saha</label><input type="text" id="om-stat" placeholder="Okul Sahası"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Ev Okulu</label><input type="text" id="om-ev"/></div>
+      <div class="form-group"><label>Misafir Okul</label><input type="text" id="om-misafir"/></div>
+      <div class="form-group"><label>Zorluk</label><select id="om-zorluk"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option></select></div>
+      <div class="form-group"><button class="btn btn-primary" onclick="addOkulMac()">➕ Ekle</button></div>
+    </div>
+  </div>
+
+  <!-- Blok atama -->
+  <div class="card" style="border:2px solid var(--accent)">
+    <div class="card-title">🎯 Blok Atama — Birden Fazla Maça Aynı Hakemler</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Seçilen maçlara aynı hakem ekibini toplu atayabilirsiniz. Önce maçları işaretleyin, ardından "Blok Ata" yapın.</p>
+    <div class="flex" style="flex-wrap:wrap;gap:10px;margin-bottom:10px">
+      <div class="form-group"><label>Atama Modu</label><select id="okul-mod"><option value="esit">Eşit Dağılım</option><option value="rating">Rating Bazlı</option><option value="rastgele">🎲 Rastgele</option></select></div>
+      <div class="form-group"><label><input type="checkbox" id="okul-denge" checked> ⚖️ 21 Gün Denge Kuralı</label></div>
+      <div><button class="btn btn-accent" onclick="okulAtamaYap()">⚡ İşaretlenen Maçlara Ata</button></div>
+      <div><button class="btn btn-warning" onclick="okulBolumAta()">🔄 Blok Ata (Dönerek — O/Y1/Y2)</button></div>
+      <div><button class="btn btn-success" onclick="okulTumunuAta()">✅ Tüm Okul Maçlarına Ata</button></div>
+      <div><button class="btn" style="background:#7c3aed;color:#fff;border-color:#7c3aed" onclick="okulGozlemciSeciliAtamaYap()">👁️ Seçililere Gözlemci Ata</button></div>
+      <div><button class="btn" style="background:#059669;color:#fff;border-color:#059669" onclick="okulGozlemciBolumAta()">👁️ Gözlemci Blok Ata (Tek Kişi)</button></div>
+      <div><button class="btn" style="background:#0891b2;color:#fff;border-color:#0891b2" onclick="okulGozlemciAtamaYap()">👁️ Tüm Maçlara Gözlemci Ata</button></div>
+      <div><button class="btn btn-outline" onclick="okulAtamalariniTemizle()">🗑 Atamaları Temizle</button></div>
+      <div><button class="btn btn-outline" onclick="okulGozlemciAtamalariniTemizle()">🗑 Gözlemci Temizle</button></div>
+    </div>
+    <div style="font-size:12px;color:var(--text2)">
+      💡 <b>Blok Ata (Dönerek):</b> 2 veya daha fazla maç seçip "Blok Ata" butonuna basın — sistem 3 hakem seçer ve her maçta Orta/Y1/Y2 rollerini döndürerek atar. Maç 1: A=O B=Y1 C=Y2 → Maç 2: B=O C=Y1 A=Y2 → Maç 3: C=O A=Y1 B=Y2 → ...
+    </div>
+  </div>
+
+  <!-- Okul maçları listesi -->
+  <div class="card"><div class="card-title">📋 Okul Maç Listesi</div>
+    <div class="tbl-wrap">
+      <table><thead><tr>
+        <th><input type="checkbox" id="okul-tümünü-sec" onchange="okulTumunuSec(this.checked)"></th>
+        <th>No</th><th>Tarih</th><th>Saat</th><th>Kategori</th><th>Stat</th><th>Ev Okulu</th><th>Misafir Okul</th><th>Zorluk</th><th>Orta</th><th>1.Y</th><th>2.Y</th><th>Gözlemci</th><th>İşlem</th>
+      </tr></thead><tbody id="okul-tbody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- Okul atama tablosu yazdır -->
+  <div class="atama-tablo-bolum card" id="okul-tablo-bolum" style="display:none">
+    <div class="atama-tablo-baslik">
+      🏫 Okul Maçları Atama Tablosu
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm no-print" onclick="document.getElementById('okul-tablo-bolum').style.display='none'">✕ Kapat</button>
+        <button class="btn btn-primary btn-sm no-print" onclick="window.print()">🖨️ Yazdır</button>
+      </div>
+    </div>
+    <div id="okul-tablo-icerik"></div>
+  </div>
+  <div style="margin-top:12px;text-align:center">
+    <button class="btn btn-outline no-print" onclick="renderOkulTablo()">📄 Okul Atama Tablosunu Göster / Yazdır</button>
+  </div>
+</div>
+
+<!-- ATAMA KLASÖRÜ -->
+<div id="p-klasor" class="page">
+  <div class="page-title">📁 Atama Klasörü — Haftalık Arşiv</div>
+
+  <!-- Arşivleme kartları - ayrı ayrı -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px" class="klasor-grid-2">
+    <!-- Normal maçlar arşiv -->
+    <div class="card" style="border:2px solid var(--primary-light)">
+      <div class="card-title" style="color:var(--primary)">⚽ Normal Maçları Arşivle</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Yalnızca normal maç atamalarını arşive ekler.</p>
+      <div class="form-row">
+        <div class="form-group"><label>Hafta Adı</label><input type="text" id="klasor-normal-ad" placeholder="Örn: 15. Hafta — Haziran 2025"/></div>
+        <div class="form-group"><label>Tarih Aralığı</label><input type="text" id="klasor-normal-tarih" placeholder="10.06.2025 – 16.06.2025"/></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="normalArsivle()">⚽ Normal Maçları Arşivle</button>
+    </div>
+    <!-- Okul maçları arşiv -->
+    <div class="card" style="border:2px solid #059669">
+      <div class="card-title" style="color:#059669">🏫 Okul Maçlarını Arşivle</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Yalnızca okul maç atamalarını arşive ekler.</p>
+      <div class="form-row">
+        <div class="form-group"><label>Hafta Adı</label><input type="text" id="klasor-okul-ad" placeholder="Örn: Okul Ligi 3. Hafta"/></div>
+        <div class="form-group"><label>Tarih Aralığı</label><input type="text" id="klasor-okul-tarih" placeholder="10.06.2025 – 16.06.2025"/></div>
+      </div>
+      <button class="btn btn-success" style="width:100%" onclick="okulArsivle()">🏫 Okul Maçlarını Arşivle</button>
+    </div>
+  </div>
+
+  <!-- Sekme seçici -->
+  <div class="card" style="padding:10px 16px;margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:none">
+    <div class="flex" style="gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" id="arsiv-btn-normal" onclick="arsivFiltre('normal')">⚽ Normal Maç Arşivi</button>
+        <button class="btn btn-outline" id="arsiv-btn-okul" onclick="arsivFiltre('okul')">🏫 Okul Maç Arşivi</button>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="tumArsivSil()">🗑 Tüm Arşivi Sil</button>
+    </div>
+  </div>
+  <div class="card" style="border-top-left-radius:0;border-top-right-radius:0;border-top:none;padding-top:12px">
+    <div id="klasor-listesi"></div>
+  </div>
+
+  <!-- Arşiv detay görünümü -->
+  <div id="klasor-detay" style="display:none"></div>
+</div>
+
+
+<div id="p-gozlemci" class="page">
+  <div class="page-title">👁️ Gözlemci Yönetimi</div>
+  <div class="stats-row" id="stats-gozlemci"></div>
+  <div class="card"><div class="card-title">➕ Yeni Gözlemci Ekle</div>
+    <div class="form-row">
+      <div class="form-group"><label>Ad</label><input type="text" id="g-ad"/></div>
+      <div class="form-group"><label>Soyad</label><input type="text" id="g-soyad"/></div>
+      <div class="form-group"><label>Rating (0-10)</label><input type="number" id="g-not" min="0" max="10" step="0.1"/></div>
+      <div class="form-group"><label>Uzmanlık</label><select id="g-uzmanlik"><option value="kolay">Kolay Maç</option><option value="orta">Orta Maç</option><option value="zor">Zor Maç</option><option value="hepsi">Hepsi</option></select></div>
+      <div class="form-group"><button class="btn btn-primary" onclick="addGozlemci()">➕ Ekle</button></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">📋 Gözlemci Listesi</div><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Ad Soyad</th><th>Rating</th><th>Uzmanlık</th><th>Atama Sayısı</th><th>Mazeret</th><th>İşlem</th></tr></thead><tbody id="gozlemci-tbody"></tbody></table></div></div>
+</div>
+
+<!-- KARNE -->
+<div id="p-karne" class="page">
+  <div class="page-title">📊 Karne Sayfası</div>
+  <div class="card" style="padding:10px 16px">
+    <div class="flex" style="gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="karneFiltre('hakem')" id="karne-btn-hakem">👥 Hakemler — Normal Maçlar</button>
+      <button class="btn btn-outline" onclick="karneFiltre('hakem-okul')" id="karne-btn-hakem-okul">🏫 Hakemler — Okul Maçları</button>
+      <button class="btn btn-outline" onclick="karneFiltre('gozlemci')" id="karne-btn-gozlemci">👁️ Gözlemciler</button>
+    </div>
+  </div>
+  <div id="karne-container"></div>
+</div>
+
+<!-- GEÇMİŞ MAÇLAR MODAL -->
+<div class="modal-bg" id="modal-gecmis"><div class="modal" style="max-width:700px">
+  <div class="modal-header"><span id="gecmis-modal-baslik">Geçmiş Maçlar</span><button class="modal-close" onclick="closeModal('modal-gecmis')">✕</button></div>
+  <div id="gecmis-modal-icerik"></div>
+  <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-gecmis')">Kapat</button></div>
+</div></div>
+
+<!-- İÇE AKTAR -->
+<div id="p-import" class="page">
+  <div class="page-title">📂 Veri İçe Aktar</div>
+  <div class="grid-2">
+    <div><div class="card"><div class="card-title">👥 Hakemler Excel Yükle</div><div class="import-zone" onclick="document.getElementById('file-hakemler').click()"><input type="file" id="file-hakemler" accept=".xlsx,.xls,.csv" onchange="importHakemler(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><p>Hakem listesi Excel</p><span>Ad, Soyad, Seviye, Rol, Not, Pzt, Sal, Per, Mazeret</span></div></div>
+    <div class="card"><div class="card-title">📅 Maçlar Excel Yükle</div><div class="import-zone" onclick="document.getElementById('file-maclar').click()"><input type="file" id="file-maclar" accept=".xlsx,.xls,.csv" onchange="importMaclar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><p>Maç listesi Excel</p><span>MacNo, Tarih, Saat, Kategori, Stat, EvSahibi, Misafir, Zorluk</span></div></div></div>
+    <div><div class="card"><div class="card-title">👁️ Gözlemciler Excel Yükle</div><div class="import-zone" onclick="document.getElementById('file-gozlemci').click()"><input type="file" id="file-gozlemci" accept=".xlsx,.xls,.csv" onchange="importGozlemciler(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><p>Gözlemci listesi Excel</p><span>Ad, Soyad, Rating, Uzmanlik, Mazeret, MazeretOkul</span></div></div>
+    <div class="card"><div class="card-title">💾 Yedekleme</div><div class="btn-group"><button class="btn btn-primary" onclick="backupJSON()">📦 JSON Yedek İndir</button><button class="btn btn-outline" onclick="document.getElementById('file-restore').click()">📂 Yedek Yükle</button><input type="file" id="file-restore" accept=".json" style="display:none" onchange="restoreJSON(this)"/></div><div class="btn-group" style="margin-top:10px"><button class="btn btn-outline" onclick="downloadTemplate('hakemler')">📄 Hakem Şablonu</button><button class="btn btn-outline" onclick="downloadTemplate('maclar')">📄 Maç Şablonu</button><button class="btn btn-outline" onclick="downloadTemplate('gozlemci')">📄 Gözlemci Şablonu</button></div><div class="btn-group" style="margin-top:10px"><button class="btn btn-warning btn-sm" onclick="clearMaclar()">🗑 Maçları Temizle</button><button class="btn btn-danger btn-sm" onclick="clearAll()">⚠️ Tümünü Sil</button></div><div id="import-log" class="text-muted" style="margin-top:10px"></div></div></div>
+  </div>
+
+  <!-- GOOGLE FORM CSV IMPORT -->
+  <div class="card" style="margin-top:16px;border:2px solid #7c3aed">
+    <div class="card-title" style="color:#7c3aed">📋 Google Form Mazeret CSV İçe Aktar</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px">
+      Form yanıtlarını Google Sheets'ten <b>Excel veya CSV olarak indirin</b> ve aşağıya yükleyin.<br>
+      Form sütun düzeni: <code style="background:var(--surface2);padding:2px 6px;border-radius:4px">Durumunuzu seçiniz? | ADINIZ SOYADINIZ | MAZARET GÜNÜNÜZÜ GİRİNİZ | AÇIKLAMA</code>
+    </p>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+      <!-- Normal Maç Mazeret -->
+      <div class="card" style="flex:1;min-width:280px;border:1px solid var(--border)">
+        <div class="card-title" style="font-size:13px">⚽ Normal Maç — Mazeret CSV</div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:8px">Hakemler/gözlemciler <b>müsait olmadıkları</b> günleri işaretler.</p>
+        <div class="import-zone" style="padding:16px" onclick="document.getElementById('file-form-normal').click()">
+          <input type="file" id="file-form-normal" accept=".csv,.xlsx,.xls" onchange="importFormCSV(this,'normal')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:32px;height:32px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="margin:4px 0">Normal Maç Mazeret — Excel / CSV</p>
+          <span>Sheets → Dosya → İndir → Excel veya CSV</span>
+        </div>
+        <div style="margin-top:8px;text-align:center">
+          <button class="btn btn-outline btn-sm" onclick="formSablonIndir('normal')">📄 Form Şablonu İndir</button>
+        </div>
+      </div>
+
+      <!-- Okul Maçı Müsaitlik -->
+      <div class="card" style="flex:1;min-width:280px;border:1px solid var(--border)">
+        <div class="card-title" style="font-size:13px">🏫 Okul Maçı — Müsaitlik CSV</div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:8px">Hakemler/gözlemciler <b>müsait oldukları</b> günleri işaretler — işaretlenmeyenler mazeret sayılır.</p>
+        <div class="import-zone" style="padding:16px" onclick="document.getElementById('file-form-okul').click()">
+          <input type="file" id="file-form-okul" accept=".csv,.xlsx,.xls" onchange="importFormCSV(this,'okul')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:32px;height:32px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="margin:4px 0">Okul Maçı Müsaitlik — Excel / CSV</p>
+          <span>Sheets → Dosya → İndir → Excel veya CSV</span>
+        </div>
+        <div style="margin-top:8px;text-align:center">
+          <button class="btn btn-outline btn-sm" onclick="formSablonIndir('okul')">📄 Form Şablonu İndir</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="form-import-log" style="font-size:12px;color:var(--text2);background:var(--surface2);border-radius:var(--radius);padding:10px;min-height:36px;display:none"></div>
+  </div>
+</div>
+
+<!-- HAKEM DÜZENLE MODAL -->
+<div class="modal-bg" id="modal-hakem"><div class="modal" style="max-width:620px"><div class="modal-header">✏️ Hakem Düzenle<button class="modal-close" onclick="closeModal('modal-hakem')">✕</button></div>
+  <input type="hidden" id="mh-id"/>
+  <div class="form-row"><div class="form-group"><label>Ad</label><input type="text" id="mh-ad"/></div><div class="form-group"><label>Soyad</label><input type="text" id="mh-soyad"/></div></div>
+  <div class="form-row">
+    <div class="form-group"><label>Seviye</label><select id="mh-seviye"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option></select></div>
+    <div class="form-group"><label>Rol</label><select id="mh-rol"><option value="orta">Orta</option><option value="yardimci">Yardımcı</option><option value="her ikisi">Her İkisi</option></select></div>
+    <div class="form-group"><label>Rating</label><input type="number" id="mh-not" step="0.1" min="0" max="10"/></div>
+  </div>
+  <div style="margin-top:10px">
+    <label style="font-size:12px;font-weight:700;color:var(--danger)">📅 Mazeret Günleri</label>
+    <div class="cal-tab-bar">
+      <div class="cal-tab active" id="mh-tab-normal" onclick="switchCalTab('mh','normal')">⚽ Normal Maçlar</div>
+      <div class="cal-tab" id="mh-tab-okul" onclick="switchCalTab('mh','okul')">🏫 Okul Maçları</div>
+    </div>
+    <div class="cal-tab-content active" id="mh-panel-normal">
+      <div style="font-size:11px;color:var(--text2);padding:6px 0 4px">Normal maçlar için müsait olmadığınız günleri seçin:</div>
+      <div class="mazeret-tags" id="mh-mazeret-tags"></div>
+      <div class="cal-wrapper" id="mh-cal"></div>
+    </div>
+    <div class="cal-tab-content" id="mh-panel-okul">
+      <div style="font-size:11px;color:var(--text2);padding:6px 0 4px">Okul maçları için müsait olmadığınız günleri seçin:</div>
+      <div class="mazeret-tags" id="mh-okul-mazeret-tags"></div>
+      <div class="cal-wrapper" id="mh-okul-cal"></div>
+    </div>
+    <div class="cal-legend">
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#fce8e8;border:1px solid var(--danger)"></div>Mazeret Günü</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#e8f0fb;border:1px solid var(--primary)"></div>Maç Günü</div>
+    </div>
+  </div>
+  <div class="form-row" style="margin-top:12px">
+    <div class="form-group" style="flex:2">
+      <label>🚫 Sorunlu/Yönetemeyeceği Kulüpler <span style="font-weight:400;color:var(--text3)">(virgülle ayır)</span></label>
+      <input type="text" id="mh-ambargo" placeholder="Örn: Takım A, Takım B"/>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group" style="flex:2">
+      <label>👨‍👩‍👧 Akraba Olduğu Hakemler <span style="font-weight:400;color:var(--text3)">(seçin — aynı maçta görev alamazlar)</span></label>
+      <div id="mh-akraba-listesi" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);min-height:38px"></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-danger btn-sm" onclick="deleteHakemFromModal()">🗑 Sil</button><button class="btn btn-outline" onclick="closeModal('modal-hakem')">İptal</button><button class="btn btn-success" onclick="saveHakemEdit()">💾 Kaydet</button></div>
+</div></div>
+
+<!-- GÖZLEMCİ DÜZENLE MODAL -->
+<div class="modal-bg" id="modal-gozlemci"><div class="modal" style="max-width:620px"><div class="modal-header">✏️ Gözlemci Düzenle<button class="modal-close" onclick="closeModal('modal-gozlemci')">✕</button></div>
+  <input type="hidden" id="mg-id"/>
+  <div class="form-row"><div class="form-group"><label>Ad</label><input type="text" id="mg-ad"/></div><div class="form-group"><label>Soyad</label><input type="text" id="mg-soyad"/></div></div>
+  <div class="form-row">
+    <div class="form-group"><label>Rating</label><input type="number" id="mg-not" step="0.1" min="0" max="10"/></div>
+    <div class="form-group"><label>Uzmanlık</label><select id="mg-uzmanlik"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option><option value="hepsi">Hepsi</option></select></div>
+  </div>
+  <div style="margin-top:10px">
+    <label style="font-size:12px;font-weight:700;color:var(--danger)">📅 Mazeret Günleri</label>
+    <div class="cal-tab-bar">
+      <div class="cal-tab active" id="mg-tab-normal" onclick="switchCalTab('mg','normal')">⚽ Normal Maçlar</div>
+      <div class="cal-tab" id="mg-tab-okul" onclick="switchCalTab('mg','okul')">🏫 Okul Maçları</div>
+    </div>
+    <div class="cal-tab-content active" id="mg-panel-normal">
+      <div style="font-size:11px;color:var(--text2);padding:6px 0 4px">Normal maçlar için müsait olmadığınız günleri seçin:</div>
+      <div class="mazeret-tags" id="mg-mazeret-tags"></div>
+      <div class="cal-wrapper" id="mg-cal"></div>
+    </div>
+    <div class="cal-tab-content" id="mg-panel-okul">
+      <div style="font-size:11px;color:var(--text2);padding:6px 0 4px">Okul maçları için müsait olmadığınız günleri seçin:</div>
+      <div class="mazeret-tags" id="mg-okul-mazeret-tags"></div>
+      <div class="cal-wrapper" id="mg-okul-cal"></div>
+    </div>
+    <div class="cal-legend">
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#fce8e8;border:1px solid var(--danger)"></div>Mazeret Günü</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#e8f0fb;border:1px solid var(--primary)"></div>Maç Günü</div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-danger btn-sm" onclick="deleteGozlemciFromModal()">🗑 Sil</button><button class="btn btn-outline" onclick="closeModal('modal-gozlemci')">İptal</button><button class="btn btn-success" onclick="saveGozlemciEdit()">💾 Kaydet</button></div>
+</div></div>
+
+<!-- MAÇ DÜZENLE MODAL -->
+<div class="modal-bg" id="modal-mac"><div class="modal" style="max-width:520px"><div class="modal-header">✏️ Maç Düzenle<button class="modal-close" onclick="closeModal('modal-mac')">✕</button></div>
+  <input type="hidden" id="mm-id"/>
+  <div class="form-row">
+    <div class="form-group"><label>Maç No</label><input type="text" id="mm-no"/></div>
+    <div class="form-group"><label>Tarih</label><input type="date" id="mm-tarih"/></div>
+    <div class="form-group"><label>Saat</label><input type="time" id="mm-saat"/></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Ev Sahibi</label><input type="text" id="mm-ev"/></div>
+    <div class="form-group"><label>Misafir</label><input type="text" id="mm-misafir"/></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Kategori</label><input type="text" id="mm-kategori"/></div>
+    <div class="form-group"><label>Stat</label><input type="text" id="mm-stat"/></div>
+    <div class="form-group"><label>Zorluk</label><select id="mm-zorluk"><option value="kolay">Kolay</option><option value="orta">Orta</option><option value="zor">Zor</option></select></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-mac')">İptal</button><button class="btn btn-success" onclick="saveMacEdit()">💾 Kaydet</button></div>
+</div></div>
+
+<!-- ÇAKIŞMA UYARI MODAL -->
+<div class="modal-bg" id="modal-conflict"><div class="modal"><div class="modal-header">⚠️ Uyarı<button class="modal-close" onclick="closeModal('modal-conflict')">✕</button></div><div id="conflict-list"></div><div class="modal-footer"><button class="btn btn-danger" onclick="closeModal('modal-conflict')">Kapat</button></div></div></div>
+
+<!-- YEDEK HAKEM DEVREYE AL MODAL -->
+<div class="modal-bg" id="modal-yedek"><div class="modal" style="max-width:500px">
+  <div class="modal-header">🔄 Yedek Hakem Devreye Al<button class="modal-close" onclick="closeModal('modal-yedek')">✕</button></div>
+  <div id="yedek-modal-icerik"></div>
+  <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-yedek')">İptal</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+// ===================== VERİ =====================
+let hakemler = [], maclar = [], gozlemciler = [], atamalar = {}, gozlemciAtamalari = {};
+let seyahatSureleri = {}; // { "StatA||StatB": dakika }
+let yedekAtamalar = {};   // { macId: { orta: [y1Id, y2Id], y1: [...], y2: [...] } }
+let okulMaclar = [];      // Okul maçları listesi
+let okulAtamalar = {};    // { macId: { ortaId, y1Id, y2Id } }
+let okulGozlemciAtamalari = {}; // { macId: gozlemciId }
+let atmaArsivi = [];      // [ { id, hafta, tarih, kaydedildi, maclar, atamalar, okulMaclar, okulAtamalar } ]
+const LS_H = 'haksisHakemler', LS_M = 'haksisMaclar', LS_A = 'haksisAtamalar', LS_G = 'haksisGozlemciler', LS_GA = 'haksisGozlemciAtamalari';
+const LS_SS = 'haksisSeyahat', LS_YA = 'haksisYedekler', LS_OM = 'haksisOkulMaclar', LS_OA = 'haksisOkulAtamalar', LS_AR = 'haksisArsiv', LS_OGA = 'haksisOkulGozlemciAtamalari';
+
+function kaydet() {
+  localStorage.setItem(LS_H, JSON.stringify(hakemler));
+  localStorage.setItem(LS_M, JSON.stringify(maclar));
+  localStorage.setItem(LS_A, JSON.stringify(atamalar));
+  localStorage.setItem(LS_G, JSON.stringify(gozlemciler));
+  localStorage.setItem(LS_GA, JSON.stringify(gozlemciAtamalari));
+  localStorage.setItem(LS_SS, JSON.stringify(seyahatSureleri));
+  localStorage.setItem(LS_YA, JSON.stringify(yedekAtamalar));
+  localStorage.setItem(LS_OM, JSON.stringify(okulMaclar));
+  localStorage.setItem(LS_OA, JSON.stringify(okulAtamalar));
+  localStorage.setItem(LS_OGA, JSON.stringify(okulGozlemciAtamalari));
+  localStorage.setItem(LS_AR, JSON.stringify(atmaArsivi));
+  document.getElementById('save-dot').style.background = '#4ade80';
+  document.getElementById('save-text').textContent = 'Kaydedildi';
+}
+
+function yukle() {
+  try {
+    if(localStorage.getItem(LS_H)) hakemler = JSON.parse(localStorage.getItem(LS_H));
+    if(localStorage.getItem(LS_M)) maclar = JSON.parse(localStorage.getItem(LS_M));
+    if(localStorage.getItem(LS_A)) atamalar = JSON.parse(localStorage.getItem(LS_A));
+    if(localStorage.getItem(LS_G)) gozlemciler = JSON.parse(localStorage.getItem(LS_G));
+    if(localStorage.getItem(LS_GA)) gozlemciAtamalari = JSON.parse(localStorage.getItem(LS_GA));
+    if(localStorage.getItem(LS_SS)) seyahatSureleri = JSON.parse(localStorage.getItem(LS_SS));
+    if(localStorage.getItem(LS_YA)) yedekAtamalar = JSON.parse(localStorage.getItem(LS_YA));
+    if(localStorage.getItem(LS_OM)) okulMaclar = JSON.parse(localStorage.getItem(LS_OM));
+    if(localStorage.getItem(LS_OA)) okulAtamalar = JSON.parse(localStorage.getItem(LS_OA));
+    if(localStorage.getItem(LS_OGA)) okulGozlemciAtamalari = JSON.parse(localStorage.getItem(LS_OGA));
+    if(localStorage.getItem(LS_AR)) atmaArsivi = JSON.parse(localStorage.getItem(LS_AR));
+    hakemler.forEach(h => {
+      h.macSayisi = h.macSayisi || 0; h.not = h.not || 0;
+      if(!Array.isArray(h.mazeret)) h.mazeret = [];
+      h.mazeret = h.mazeret.map(d=>mazeretToISO(d)).filter(Boolean);
+      if(!Array.isArray(h.mazeretOkul)) h.mazeretOkul = [];
+      h.mazeretOkul = h.mazeretOkul.map(d=>mazeretToISO(d)).filter(Boolean);
+      if(!Array.isArray(h.ambargo)) h.ambargo = [];
+      if(!Array.isArray(h.akraba)) h.akraba = [];
+    });
+    gozlemciler.forEach(g => {
+      g.atamaSayisi = g.atamaSayisi || 0; g.not = g.not || 0;
+      if(!Array.isArray(g.mazeret)) g.mazeret = [];
+      g.mazeret = g.mazeret.map(d=>mazeretToISO(d)).filter(Boolean);
+      if(!Array.isArray(g.mazeretOkul)) g.mazeretOkul = [];
+      g.mazeretOkul = g.mazeretOkul.map(d=>mazeretToISO(d)).filter(Boolean);
+    });
+    hakemler.forEach(h => h.macSayisi = 0);
+    Object.values(atamalar).forEach(a => {
+      [a.ortaId, a.y1Id, a.y2Id, a.dortId].forEach(id => {
+        const h = hakemler.find(x => x.id == id);
+        if(h) h.macSayisi = (h.macSayisi || 0) + 1;
+      });
+    });
+    hakemler.forEach(h => h.okulMacSayisi = 0);
+    Object.values(okulAtamalar).forEach(a => {
+      [a.ortaId, a.y1Id, a.y2Id].forEach(id => {
+        const h = hakemler.find(x => x.id == id);
+        if(h) h.okulMacSayisi = (h.okulMacSayisi || 0) + 1;
+      });
+    });
+    gozlemciler.forEach(g => g.atamaSayisi = 0);
+    Object.values(gozlemciAtamalari).forEach(gid => {
+      const g = gozlemciler.find(x => x.id == gid);
+      if(g) g.atamaSayisi = (g.atamaSayisi || 0) + 1;
+    });
+  } catch(e) { }
+}
+
+function newId() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function showPage(id, ev) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const btn = (ev && ev.currentTarget) ? ev.currentTarget : null;
+  if(btn) btn.classList.add('active');
+  if(id === 'p-hakemler') renderHakemler();
+  else if(id === 'p-maclar') renderMaclar();
+  else if(id === 'p-atama') renderAtama();
+  else if(id === 'p-gozlemci') renderGozlemciler();
+  else if(id === 'p-karne') { _karneFiltre='hakem'; karneFiltre('hakem'); }  else if(id === 'p-okul') renderOkulMaclar();
+  else if(id === 'p-klasor') renderKlasor();
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => { if(e.target.classList.contains('modal-bg')) e.target.classList.remove('open'); });
+
+function toast(msg, type = '') { const el = document.getElementById('toast'); el.textContent = msg; el.className = 'show ' + type; clearTimeout(el._t); el._t = setTimeout(() => el.className = '', 3000); }
+
+// ===================== HAKEMLER =====================
+function addHakem() {
+  const ad = document.getElementById('h-ad').value.trim(), soyad = document.getElementById('h-soyad').value.trim();
+  if(!ad || !soyad) { toast('Ad ve soyad gerekli', 'error'); return; }
+  const ambargoRaw = document.getElementById('h-ambargo').value;
+  const ambargo = ambargoRaw ? ambargoRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+  hakemler.push({ id: newId(), ad, soyad, adSoyad: ad+' '+soyad, seviye: document.getElementById('h-seviye').value, rol: document.getElementById('h-rol').value, not: parseFloat(document.getElementById('h-not').value)||0, pzt: document.getElementById('h-pzt').value, sal: document.getElementById('h-sal').value, per: document.getElementById('h-per').value, mazeret: document.getElementById('h-mazeret').value.split(',').map(s=>mazeretToISO(s.trim())).filter(Boolean), ambargo, akraba: [], macSayisi: 0 });
+  renderHakemler(); kaydet(); toast('Hakem eklendi', 'success');
+}
+function editHakem(id) {
+  const h = hakemler.find(h=>h.id==id);
+  if(!h) return;
+  document.getElementById('mh-id').value=h.id;
+  document.getElementById('mh-ad').value=h.ad;
+  document.getElementById('mh-soyad').value=h.soyad;
+  document.getElementById('mh-seviye').value=h.seviye;
+  document.getElementById('mh-rol').value=h.rol;
+  document.getElementById('mh-not').value=h.not;
+  document.getElementById('mh-ambargo').value=(h.ambargo||[]).join(', ');
+  // Akraba listesi — diğer hakemleri checkbox olarak göster
+  const akraba = h.akraba || [];
+  const digerHakemler = hakemler.filter(x=>x.id!==h.id);
+  const listEl = document.getElementById('mh-akraba-listesi');
+  if(listEl) {
+    if(!digerHakemler.length) {
+      listEl.innerHTML = '<span style="font-size:12px;color:var(--text3)">Başka hakem yok</span>';
+    } else {
+      listEl.innerHTML = digerHakemler.map(x=>{
+        const secili = akraba.includes(x.id);
+        return `<span class="akraba-cb ${secili?'selected':''}" onclick="toggleAkraba('${x.id}',this)">${secili?'✓ ':''}${x.adSoyad}</span>`;
+      }).join('');
+    }
+  }
+  // Mazeret günleri — normal maçlar
+  _calState.hakem.secilenGunler = (h.mazeret||[]).map(d=>mazeretToISO(d));
+  _calState.hakem.yil = new Date().getFullYear();
+  _calState.hakem.ay = new Date().getMonth();
+  // Mazeret günleri — okul maçları
+  _calState.hakemOkul.secilenGunler = (h.mazeretOkul||[]).map(d=>mazeretToISO(d));
+  _calState.hakemOkul.yil = new Date().getFullYear();
+  _calState.hakemOkul.ay = new Date().getMonth();
+  // Sekmeyi normal'e sıfırla
+  switchCalTab('mh','normal');
+  renderCalendar('hakem');
+  renderMazeretTags('hakem');
+  renderCalendar('hakemOkul');
+  renderMazeretTags('hakemOkul');
+  openModal('modal-hakem');
+}
+function toggleAkraba(akrabaId, el) {
+  el.classList.toggle('selected');
+  if(el.classList.contains('selected')) {
+    el.textContent = '✓ ' + el.textContent.replace('✓ ','');
+  } else {
+    el.textContent = el.textContent.replace('✓ ','');
+  }
+}
+function saveHakemEdit() {
+  const id=document.getElementById('mh-id').value, h=hakemler.find(h=>h.id==id);
+  if(h){
+    h.ad=document.getElementById('mh-ad').value.trim();
+    h.soyad=document.getElementById('mh-soyad').value.trim();
+    h.adSoyad=h.ad+' '+h.soyad;
+    h.seviye=document.getElementById('mh-seviye').value;
+    h.rol=document.getElementById('mh-rol').value;
+    h.not=parseFloat(document.getElementById('mh-not').value)||0;
+    const ambargoRaw = document.getElementById('mh-ambargo').value;
+    h.ambargo = ambargoRaw ? ambargoRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+    // Akraba seçimleri
+    const secilenEls = document.querySelectorAll('#mh-akraba-listesi .akraba-cb.selected');
+    const yeniAkraba = Array.from(secilenEls).map(el => {
+      const onclick = el.getAttribute('onclick');
+      const match = onclick && onclick.match(/'([^']+)'/);
+      return match ? match[1] : null;
+    }).filter(Boolean);
+    h.akraba = yeniAkraba;
+    // Karşılıklı akrabalık: diğer hakemlerde de güncelle
+    hakemler.forEach(x => {
+      if(x.id === h.id) return;
+      if(!Array.isArray(x.akraba)) x.akraba = [];
+      if(yeniAkraba.includes(x.id)) {
+        if(!x.akraba.includes(h.id)) x.akraba.push(h.id);
+      } else {
+        x.akraba = x.akraba.filter(aid => aid !== h.id);
+      }
+    });
+    // Mazeret günlerini kaydet (YYYY-MM-DD format — atama algoritmasıyla uyumlu)
+    h.mazeret = [..._calState.hakem.secilenGunler];
+    h.mazeretOkul = [..._calState.hakemOkul.secilenGunler];
+  }
+  closeModal('modal-hakem');
+  renderHakemler(); kaydet(); toast('Güncellendi', 'success');
+}
+function deleteHakemFromModal() { const id=document.getElementById('mh-id').value; if(!confirm('Silinsin mi?')) return; hakemler=hakemler.filter(h=>h.id!=id); closeModal('modal-hakem'); renderHakemler(); kaydet(); toast('Silindi'); }
+function renderHakemler() {
+  const tbody = document.getElementById('hakem-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = hakemler.map((h,i)=>{
+    const mazeretStr = (h.mazeret||[]).map(d=>isoToTR(d)).join(', ');
+    const mazeretTitle = mazeretStr ? `title="${mazeretStr}"` : '';
+    const ambargoStr = (h.ambargo||[]).join(', ');
+    const akrabaStr = (h.akraba||[]).map(aid=>{const x=hakemler.find(k=>k.id==aid);return x?x.adSoyad:'?';}).join(', ');
+    return `<tr>
+      <td>${i+1}</td>
+      <td><b>${h.adSoyad}</b></td>
+      <td><span class="badge badge-${h.seviye==='kolay'?'easy':h.seviye==='orta'?'mid':'hard'}">${h.seviye}</span></td>
+      <td><span class="badge badge-ref">${h.rol}</span></td>
+      <td>⭐${h.not.toFixed(1)}</td>
+      <td class="badge-${h.pzt==='evet'?'yes':'no'}">${h.pzt==='evet'?'✓':'✗'}</td>
+      <td class="badge-${h.sal==='evet'?'yes':'no'}">${h.sal==='evet'?'✓':'✗'}</td>
+      <td class="badge-${h.per==='evet'?'yes':'no'}">${h.per==='evet'?'✓':'✗'}</td>
+      <td>${h.macSayisi||0}</td>
+      <td ${mazeretTitle} style="cursor:${mazeretStr?'help':'default'}">${h.mazeret.length>0?`<span class="badge" style="background:#fce8e8;color:var(--danger)">📅 ${h.mazeret.length} gün</span>`:'—'}</td>
+      <td>${ambargoStr?`<span class="badge badge-ambargo" title="${ambargoStr}">🚫 ${h.ambargo.length} kulüp</span>`:'—'}</td>
+      <td>${akrabaStr?`<span class="badge badge-akraba" title="${akrabaStr}">👨‍👩‍👧 ${h.akraba.length} kişi</span>`:'—'}</td>
+      <td><button class="btn btn-primary btn-sm" onclick="editHakem('${h.id}')">✏️ Düzenle</button></td>
+    </tr>`;
+  }).join('');
+  // Stats
+  const stats = document.getElementById('stats-hakemler');
+  if(stats) {
+    const ratingBand = (not) => not*10 >= 80 ? 'Yüksek' : not*10 >= 60 ? 'Orta' : 'Gelişmekte';
+    const yuksek = hakemler.filter(h=>h.not*10>=80).length;
+    const orta = hakemler.filter(h=>h.not*10>=60&&h.not*10<80).length;
+    const gelismekte = hakemler.filter(h=>h.not*10<60).length;
+    stats.innerHTML = `
+      <div class="stat-card"><div class="stat-num">${hakemler.length}</div><div class="stat-label">Toplam Hakem</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--success)">${yuksek}</div><div class="stat-label">Yüksek (≥8.0)</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--warning)">${orta}</div><div class="stat-label">Orta (6-7.9)</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${gelismekte}</div><div class="stat-label">Gelişmekte (&lt;6)</div></div>
+      <div class="stat-card"><div class="stat-num">${hakemler.filter(h=>(h.ambargo||[]).length>0).length}</div><div class="stat-label">Ambargolu</div></div>`;
+  }
+}
+// ===================== MAÇLAR =====================
+function addMac() {
+  const no = document.getElementById('m-no').value.trim(), tarih = document.getElementById('m-tarih').value, ev = document.getElementById('m-ev').value.trim(), mis = document.getElementById('m-misafir').value.trim();
+  if(!no||!tarih||!ev||!mis) { toast('Eksik bilgi', 'error'); return; }
+  maclar.push({ id: newId(), no, tarih, tarihGoster: formatDate(tarih), saat: document.getElementById('m-saat').value, kategori: document.getElementById('m-kategori').value, stat: document.getElementById('m-stat').value, ev, misafir: mis, zorluk: document.getElementById('m-zorluk').value });
+  renderMaclar(); kaydet(); toast('Maç eklendi', 'success');
+}
+function deleteMac(id) { if(confirm('Sil?')){ maclar=maclar.filter(m=>m.id!=id); delete atamalar[id]; delete gozlemciAtamalari[id]; renderMaclar(); kaydet(); toast('Silindi'); } }
+function getH(id) { return id ? hakemler.find(h=>h.id==id) : null; }
+function getG(id) { return id ? gozlemciler.find(g=>g.id==id) : null; }
+function renderMaclar() {
+  const tbody = document.getElementById('mac-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = maclar.map(m => {
+    const a = atamalar[m.id] || {};
+    const gozlemci = getG(gozlemciAtamalari[m.id]);
+    return `<tr><td><b>${m.no}</b></td><td>${m.tarihGoster||m.tarih}</td><td>${m.saat}</td><td>${m.kategori}</td><td>${m.stat}</td><td>${m.ev}</td><td>${m.misafir}</td><td><span class="badge badge-${m.zorluk==='kolay'?'easy':m.zorluk==='orta'?'mid':'hard'}">${m.zorluk}</span></td>
+    <td>${getH(a.ortaId)?.adSoyad||'—'} / ${getH(a.y1Id)?.adSoyad||'—'} / ${getH(a.y2Id)?.adSoyad||'—'}</td>
+    <td>${gozlemci ? `<span class="badge badge-observer">👁️ ${gozlemci.adSoyad}</span>` : '<span class="text-muted">—</span>'}</td>
+    <td><button class="btn btn-accent btn-sm" onclick="quickAssign('${m.id}')">🛡️ Ata</button> <button class="btn btn-primary btn-sm" onclick="editMacModal('${m.id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteMac('${m.id}')">🗑</button></td></tr>`;
+  }).join('');
+}
+function editMacModal(id){
+  const m = maclar.find(x=>x.id==id);
+  if(!m) return;
+  document.getElementById('mm-id').value = m.id;
+  document.getElementById('mm-no').value = m.no;
+  document.getElementById('mm-tarih').value = m.tarih;
+  document.getElementById('mm-saat').value = m.saat||'';
+  document.getElementById('mm-ev').value = m.ev;
+  document.getElementById('mm-misafir').value = m.misafir;
+  document.getElementById('mm-kategori').value = m.kategori||'';
+  document.getElementById('mm-stat').value = m.stat||'';
+  document.getElementById('mm-zorluk').value = m.zorluk||'orta';
+  openModal('modal-mac');
+}
+function saveMacEdit(){
+  const id = document.getElementById('mm-id').value;
+  const m = maclar.find(x=>x.id==id);
+  if(!m) return;
+  m.no = document.getElementById('mm-no').value.trim();
+  m.tarih = document.getElementById('mm-tarih').value;
+  m.tarihGoster = formatDate(m.tarih);
+  m.saat = document.getElementById('mm-saat').value;
+  m.ev = document.getElementById('mm-ev').value.trim();
+  m.misafir = document.getElementById('mm-misafir').value.trim();
+  m.kategori = document.getElementById('mm-kategori').value;
+  m.stat = document.getElementById('mm-stat').value;
+  m.zorluk = document.getElementById('mm-zorluk').value;
+  closeModal('modal-mac');
+  renderMaclar(); renderAtama(); kaydet(); toast('Maç güncellendi', 'success');
+}
+function formatDate(d){ if(!d) return ''; try{ const dt=new Date(d); return isNaN(dt)?d:dt.toLocaleDateString('tr-TR'); }catch(e){ return d; } }
+// ===================== ATAMA =====================
+
+/**
+ * Çakışma kuralı:
+ *  - Aynı tarih + aynı saat + aynı stat  → ÇAKIŞMA (hakem iki yerde birden olamaz)
+ *  - Aynı tarih + aynı saat + farklı stat → SERBEST  (farklı saha, sorun yok)
+ *  - Aynı tarih + farklı saat             → SERBEST
+ *
+ * hakemCakisiyorMu(hakemId, mac, mevcutAtamalar):
+ *   Verilen hakem, daha önce atanmış maçlardan herhangi biriyle çakışıyor mu?
+ *   mevcutAtamalar = { macId: {ortaId,y1Id,y2Id,dortId}, ... }
+ */
+function hakemCakisiyorMu(hakemId, mac, mevcutAtamalar) {
+  for (const [mid, a] of Object.entries(mevcutAtamalar)) {
+    if (![a.ortaId, a.y1Id, a.y2Id, a.dortId].includes(hakemId)) continue;
+    const digerMac = maclar.find(m => m.id == mid);
+    if (!digerMac) continue;
+    if (digerMac.tarih !== mac.tarih) continue;
+    if (digerMac.saat && mac.saat && digerMac.saat !== mac.saat) continue;
+    const statA = (digerMac.stat || '').trim().toLowerCase();
+    const statB = (mac.stat || '').trim().toLowerCase();
+    if (statA && statB && statA !== statB) continue;
+    return true;
+  }
+  return false;
+}
+
+// ===== KURAL 1: ZAMAN & SEYAHAT MESAFESİ KONTROLÜ =====
+const MAC_SURESI_DAK = 120; // 90 dak maç + 30 dak devre/duş
+
+function seyahatSuresiAl(statA, statB) {
+  if(!statA || !statB) return 0;
+  const norm = s => s.trim().toLowerCase();
+  const keyAB = norm(statA) + '||' + norm(statB);
+  const keyBA = norm(statB) + '||' + norm(statA);
+  return seyahatSureleri[keyAB] || seyahatSureleri[keyBA] || 0;
+}
+
+function zamanYetersizMi(hakemId, mac, mevcutAtamalar) {
+  // Bu hakem aynı gün başka maçlara atanmış mı? Yetişip yetişemez kontrol
+  for (const [mid, a] of Object.entries(mevcutAtamalar)) {
+    if (![a.ortaId, a.y1Id, a.y2Id, a.dortId].includes(hakemId)) continue;
+    const digerMac = maclar.find(m => m.id == mid);
+    if (!digerMac || digerMac.tarih !== mac.tarih) continue;
+    if (!digerMac.saat || !mac.saat) continue;
+    // Diğer maçın bitiş saati + seyahat süresi
+    const [dSaat, dDak] = digerMac.saat.split(':').map(Number);
+    const digerBitis = dSaat * 60 + dDak + MAC_SURESI_DAK;
+    const seyahat = seyahatSuresiAl(digerMac.stat, mac.stat);
+    const enErkenVaris = digerBitis + seyahat;
+    const [mSaat, mDak] = mac.saat.split(':').map(Number);
+    const macBaslangic = mSaat * 60 + mDak;
+    if (enErkenVaris > macBaslangic) return { yetersiz: true, diger: digerMac, enErkenVaris, macBaslangic };
+    // Ters yön: yeni maç önce, diğer maç sonra
+    const yeniMacBitis = macBaslangic + MAC_SURESI_DAK + seyahat;
+    if (yeniMacBitis > digerBitis && digerBitis > macBaslangic) return { yetersiz: true, diger: digerMac, enErkenVaris, macBaslangic };
+  }
+  return { yetersiz: false };
+}
+
+// ===== KURAL 2: KULÜP AMBARGOSU & AKRABALIK =====
+function ambargoKontrol(hakem, mac) {
+  const ambargo = hakem.ambargo || [];
+  if(!ambargo.length) return false;
+  const normAmb = ambargo.map(s=>s.toLowerCase().trim());
+  return normAmb.some(a => mac.ev.toLowerCase().includes(a) || mac.misafir.toLowerCase().includes(a) || a.includes(mac.ev.toLowerCase()) || a.includes(mac.misafir.toLowerCase()));
+}
+
+function akrabalikCakisiyorMu(hakem1Id, hakem2Id) {
+  if(!hakem1Id || !hakem2Id) return false;
+  const h1 = hakemler.find(h=>h.id==hakem1Id);
+  return h1 && (h1.akraba||[]).includes(hakem2Id);
+}
+
+// ===== KURAL 3: ZORLUK & TECRÜBE EŞLEŞTİRMESİ =====
+function ratingBandi(not) {
+  // not: 0-10 skala → yüzde dönüştür
+  const puan = not * 10;
+  if(puan >= 80) return 'yuksek';
+  if(puan >= 60) return 'orta';
+  return 'gelismekte';
+}
+
+function zorlukaUygunMu(hakem, zorluk) {
+  const band = ratingBandi(hakem.not);
+  if(zorluk === 'zor') return band === 'yuksek';
+  if(zorluk === 'orta') return band === 'yuksek' || band === 'orta';
+  if(zorluk === 'kolay') return band === 'gelismekte' || band === 'orta'; // yüksek puanlıları kolay maça atma
+  return true;
+}
+
+// ===== KURAL 4: TAKİM-HAKEM GEÇMİŞİ SINIRI (DENGE KURALI) =====
+function dengeKuraliEliyorMu(hakem, mac) {
+  const dengeAktif = document.getElementById('denge-kural') && document.getElementById('denge-kural').checked;
+  if(!dengeAktif) return false;
+  const macTarih = new Date(mac.tarih);
+  const sinir = new Date(macTarih);
+  sinir.setDate(sinir.getDate() - 21);
+  // Son 21 gün içinde bu hakem bu takımların maçında görev almış mı?
+  return maclar.some(m => {
+    if(m.id == mac.id) return false;
+    const mTarih = new Date(m.tarih);
+    if(mTarih < sinir || mTarih >= macTarih) return false;
+    const a = atamalar[m.id] || {};
+    if(![a.ortaId, a.y1Id, a.y2Id, a.dortId].includes(hakem.id)) return false;
+    // Bu maçta aynı takımlar var mı?
+    return m.ev === mac.ev || m.misafir === mac.misafir || m.ev === mac.misafir || m.misafir === mac.ev;
+  });
+}
+
+// ===== KURAL 5: YEDEKLERİ HESAPLA =====
+function yedekHakemleriBelirle(mac, asil, rol, mevcutAtamalar) {
+  const digerAtanmislar = Object.values(mevcutAtamalar[mac.id] || {}).filter(Boolean);
+  const filtre = (h) => {
+    if(!h) return false;
+    if(h.id === asil?.id) return false;
+    if(digerAtanmislar.includes(h.id)) return false;
+    if(h.mazeret && h.mazeret.includes(mac.tarih)) return false;
+    if(hakemCakisiyorMu(h.id, mac, mevcutAtamalar)) return false;
+    if(ambargoKontrol(h, mac)) return false;
+    if(zamanYetersizMi(h.id, mac, mevcutAtamalar).yetersiz) return false;
+    if(dengeKuraliEliyorMu(h, mac)) return false;
+    return true;
+  };
+  let havuz;
+  if(rol === 'orta') havuz = hakemler.filter(h=>h.rol==='orta'||h.rol==='her ikisi');
+  else havuz = hakemler.filter(h=>h.rol==='yardimci'||h.rol==='her ikisi');
+  const uygunlar = havuz.filter(filtre).sort((a,b)=>b.not-a.not);
+  return uygunlar.slice(0,2);
+}
+
+// ===== STAT ARASI ULAŞIM SÜRELERİ =====
+function seyahatEkle() {
+  const a = document.getElementById('st-a').value.trim();
+  const b = document.getElementById('st-b').value.trim();
+  const sure = parseInt(document.getElementById('st-sure').value);
+  if(!a||!b||isNaN(sure)) { toast('Stat adları ve süre gerekli','error'); return; }
+  const key = a.toLowerCase()+'||'+b.toLowerCase();
+  seyahatSureleri[key] = sure;
+  document.getElementById('st-a').value=''; document.getElementById('st-b').value=''; document.getElementById('st-sure').value='';
+  kaydet(); renderSeyahatListesi(); toast(`✅ ${a} ↔ ${b}: ${sure} dak.`, 'success');
+}
+function seyahatSil(key) {
+  delete seyahatSureleri[key];
+  kaydet(); renderSeyahatListesi(); toast('Silindi');
+}
+function renderSeyahatListesi() {
+  const el = document.getElementById('seyahat-listesi');
+  if(!el) return;
+  const entries = Object.entries(seyahatSureleri);
+  if(!entries.length) { el.innerHTML='<span style="font-size:12px;color:var(--text3)">Henüz tanımlanmamış</span>'; return; }
+  el.innerHTML = entries.map(([key,sure])=>{
+    const [a,b] = key.split('||');
+    return `<div class="seyahat-kart"><span>🏟️ <b>${a}</b> ↔ <b>${b}</b></span><span>${sure} dak. <button class="btn btn-danger btn-sm" onclick="seyahatSil('${key}')">🗑</button></span></div>`;
+  }).join('');
+}
+
+// ===== YEDEK HAKEM DEVREYE ALMA =====
+function yedekDevreye(macId, rol, yedekId) {
+  if(!atamalar[macId]) atamalar[macId] = {ortaId:null,y1Id:null,y2Id:null,dortId:null};
+  const hedefMac = maclar.find(m=>m.id==macId);
+  // Yedek hakemin aynı gün & aynı saatte atanmış olduğu diğer maçlardan çıkar
+  if(hedefMac) {
+    Object.entries(atamalar).forEach(([mid, a]) => {
+      if(mid == macId) return;
+      const digerMac = maclar.find(m=>m.id==mid);
+      if(!digerMac) return;
+      if(digerMac.tarih !== hedefMac.tarih) return;
+      if(digerMac.saat && hedefMac.saat && digerMac.saat !== hedefMac.saat) return;
+      // Aynı gün & çakışan saat — bu hakemi o maçtan kaldır
+      let cikarildi = false;
+      if(a.ortaId == yedekId) { a.ortaId = null; cikarildi = true; }
+      if(a.y1Id   == yedekId) { a.y1Id   = null; cikarildi = true; }
+      if(a.y2Id   == yedekId) { a.y2Id   = null; cikarildi = true; }
+      if(a.dortId == yedekId) { a.dortId = null; cikarildi = true; }
+      if(cikarildi) {
+        const h = getH(yedekId);
+        toast(`ℹ️ ${h?.adSoyad} Maç #${digerMac.no}'dan çıkarıldı`, '');
+      }
+    });
+  }
+  atamalar[macId][rol+'Id'] = yedekId;
+  _syncMacSayilari(); kaydet(); renderAtama(); closeModal('modal-yedek');
+  const h = getH(yedekId);
+  toast(`✅ ${h?.adSoyad} asil konumuna alındı`, 'success');
+}
+function yedekModalAc(macId, rol, asilId) {
+  const mac = maclar.find(m=>m.id==macId); if(!mac) return;
+  const yedekler = (yedekAtamalar[macId] || {})[rol] || [];
+  const asilH = getH(asilId);
+  let html = `<div style="margin-bottom:12px;padding:10px;background:var(--hard-bg);border-radius:var(--radius);font-size:13px">
+    ⚠️ <b>${asilH?.adSoyad||'Atanmamış'}</b> görevden çekildi. Yedek hakem seçin:
+  </div>`;
+  if(!yedekler.length) {
+    html += '<div style="text-align:center;padding:20px;color:var(--text3)">Bu maç için yedek hakem belirlenmemiş.<br>Lütfen atama motorunu yeniden çalıştırın.</div>';
+  } else {
+    html += yedekler.map((yId,i) => {
+      const y = getH(yId); if(!y) return '';
+      return `<div class="yedek-hakem-row">
+        <span class="badge badge-yedek${i+1}">${i===0?'1. Yedek':'2. Yedek'}</span>
+        <span><b>${y.adSoyad}</b> &nbsp; ⭐${y.not.toFixed(1)} &nbsp; <span class="badge badge-${y.seviye==='kolay'?'easy':y.seviye==='orta'?'mid':'hard'}">${y.seviye}</span></span>
+        <button class="btn btn-success btn-sm" style="margin-left:auto" onclick="yedekDevreye('${macId}','${rol}','${yId}')">✅ Devreye Al</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('yedek-modal-icerik').innerHTML = html;
+  openModal('modal-yedek');
+}
+
+function atamaYap() {
+  if(!maclar.length||!hakemler.length){ toast('Hakem veya maç yok','error'); return; }
+  const mod = document.getElementById('atama-mod').value;
+  const yedekAktif = document.getElementById('yedek-oner') && document.getElementById('yedek-oner').checked;
+  hakemler.forEach(h => h.macSayisi = 0);
+  atamalar = {};
+  yedekAtamalar = {};
+
+  // Orta hakem filtresi — kademeli gevşetme
+  // seviye 0: tüm kurallar  1: zorluk yok  2: denge yok  3: sadece çakışma+mazeret
+  function uygunOrtaBul(mac, gevşeme) {
+    return hakemler.filter(h => {
+      if(!(h.rol==='orta'||h.rol==='her ikisi')) return false;
+      if(gevşeme < 1 && !zorlukaUygunMu(h, mac.zorluk)) return false;
+      if(h.mazeret && h.mazeret.includes(mac.tarih)) return false;
+      if(ambargoKontrol(h, mac)) return false;
+      if(hakemCakisiyorMu(h.id, mac, atamalar)) return false;
+      if(gevşeme < 2 && zamanYetersizMi(h.id, mac, atamalar).yetersiz) return false;
+      if(gevşeme < 2 && dengeKuraliEliyorMu(h, mac)) return false;
+      return true;
+    });
+  }
+
+  // Yardımcı hakem filtresi — kademeli gevşetme
+  function uygunYardimciBul(mac, ortaId, haricIds, gevşeme) {
+    return hakemler.filter(h => {
+      if(!(h.rol==='yardimci'||h.rol==='her ikisi')) return false;
+      if(h.id === ortaId) return false;
+      if(haricIds.includes(h.id)) return false;
+      if(h.mazeret && h.mazeret.includes(mac.tarih)) return false;
+      if(ambargoKontrol(h, mac)) return false;
+      if(hakemCakisiyorMu(h.id, mac, atamalar)) return false;
+      if(gevşeme < 2 && zamanYetersizMi(h.id, mac, atamalar).yetersiz) return false;
+      if(gevşeme < 2 && dengeKuraliEliyorMu(h, mac)) return false;
+      if(akrabalikCakisiyorMu(h.id, ortaId)) return false;
+      return true;
+    });
+  }
+
+  function sirala(liste) {
+    if(mod === 'rastgele') return [...liste].sort(()=>Math.random()-0.5);
+    if(mod === 'rating')   return [...liste].sort((a,b)=>b.not-a.not);
+    return [...liste].sort((a,b)=>(a.macSayisi||0)-(b.macSayisi||0));
+  }
+
+  maclar.forEach(mac => {
+    // Orta hakem: kademeli gevşetme ile bul
+    let ortaListesi = [];
+    let ortaGevşeme = 0;
+    for(let g = 0; g <= 3; g++) {
+      ortaListesi = uygunOrtaBul(mac, g);
+      if(ortaListesi.length > 0) { ortaGevşeme = g; break; }
+    }
+    const orta = sirala(ortaListesi)[0];
+
+    // Yardımcılar
+    let yardimciGevşeme = 0;
+    let yListesi = [];
+    for(let g = 0; g <= 3; g++) {
+      yListesi = uygunYardimciBul(mac, orta?.id, [], g);
+      if(yListesi.length > 0) { yardimciGevşeme = g; break; }
+    }
+    const sY = sirala(yListesi);
+    const y1 = sY[0];
+    const y2 = sY.filter(h=>h.id!==y1?.id && !akrabalikCakisiyorMu(h.id, y1?.id))[0];
+
+    atamalar[mac.id] = { ortaId: orta?.id||null, y1Id: y1?.id||null, y2Id: y2?.id||null, dortId: null };
+    if(orta) orta.macSayisi = (orta.macSayisi||0)+1;
+    if(y1)   y1.macSayisi   = (y1.macSayisi||0)+1;
+    if(y2)   y2.macSayisi   = (y2.macSayisi||0)+1;
+
+    // KURAL 5: Yedek havuzu belirle
+    if(yedekAktif) {
+      yedekAtamalar[mac.id] = {
+        orta: yedekHakemleriBelirle(mac, orta, 'orta', atamalar).map(h=>h.id),
+        y1:   yedekHakemleriBelirle(mac, y1,   'yardimci', atamalar).map(h=>h.id),
+        y2:   yedekHakemleriBelirle(mac, y2,   'yardimci', atamalar).map(h=>h.id),
+      };
+    }
+  });
+
+  // Atanamayan maç sayısını hesapla ve uyar
+  const atanamayan = maclar.filter(m=>!(atamalar[m.id]||{}).ortaId).length;
+  renderAtama(); kaydet();
+  if(atanamayan > 0) {
+    toast(`⚠️ ${atanamayan} maça orta hakem atanamadı — mazeret/çakışma kontrolü yapın`, 'error');
+  } else {
+    toast(mod==='rastgele'?'🎲 Rastgele hakem atamaları yapıldı':'✅ Tüm maçlara hakem ataması yapıldı', 'success');
+  }
+}
+
+// ===== 4. HAKEM FONKSİYONLARI =====
+function _tumHakemler() {
+  return hakemler.filter((h,i,a)=>a.findIndex(x=>x.id===h.id)===i);
+}
+function dortHakemRastgeleAta(macId) {
+  const mac = maclar.find(m=>m.id==macId); if(!mac) return;
+  const mevcut = atamalar[macId] || {};
+  const atananlar = [mevcut.ortaId, mevcut.y1Id, mevcut.y2Id].filter(Boolean);
+  const uygun = _tumHakemler().filter(h =>
+    !atananlar.includes(h.id) &&
+    (!h.mazeret || !h.mazeret.includes(mac.tarih)) &&
+    !hakemCakisiyorMu(h.id, mac, atamalar)
+  );
+  if(!uygun.length) { toast('Uygun 4. hakem bulunamadı', 'error'); return; }
+  const secilen = uygun[Math.floor(Math.random()*uygun.length)];
+  if(!atamalar[macId]) atamalar[macId] = {ortaId:null,y1Id:null,y2Id:null,dortId:null};
+  atamalar[macId].dortId = secilen.id;
+  kaydet(); renderAtama(); toast(`🎲 4. Hakem: ${secilen.adSoyad}`, 'success');
+}
+function dortHakemSor(macId) {
+  const mac = maclar.find(m=>m.id==macId); if(!mac) return;
+  const mevcut = atamalar[macId] || {};
+  const atananlar = [mevcut.ortaId, mevcut.y1Id, mevcut.y2Id].filter(Boolean);
+  const uygun = _tumHakemler().filter(h =>
+    !atananlar.includes(h.id) &&
+    !hakemCakisiyorMu(h.id, mac, atamalar)
+  );
+  if(!uygun.length) { toast('Uygun hakem yok','error'); return; }
+  const sec = prompt(`4. Hakem Seç (Maç #${mac.no}):\n${uygun.map((h,i)=>`${i+1}. ${h.adSoyad} (⭐${h.not})`).join('\n')}`, '1');
+  if(sec){ const idx=parseInt(sec)-1; if(uygun[idx]){ if(!atamalar[macId]) atamalar[macId]={ortaId:null,y1Id:null,y2Id:null,dortId:null}; atamalar[macId].dortId=uygun[idx].id; kaydet(); renderAtama(); toast(`4. Hakem: ${uygun[idx].adSoyad}`, 'success'); } }
+}
+function dortHakemHepsineAta() {
+  if(!maclar.length||!hakemler.length){ toast('Hakem veya maç yok','error'); return; }
+  maclar.forEach(mac => {
+    const mevcut = atamalar[mac.id] || {};
+    const atananlar = [mevcut.ortaId, mevcut.y1Id, mevcut.y2Id].filter(Boolean);
+    const uygun = _tumHakemler().filter(h =>
+      !atananlar.includes(h.id) &&
+      (!h.mazeret||!h.mazeret.includes(mac.tarih)) &&
+      !hakemCakisiyorMu(h.id, mac, atamalar)
+    );
+    const sirali = [...uygun].sort((a,b)=>(a.macSayisi||0)-(b.macSayisi||0));
+    if(sirali[0]){ if(!atamalar[mac.id]) atamalar[mac.id]={ortaId:null,y1Id:null,y2Id:null,dortId:null}; atamalar[mac.id].dortId=sirali[0].id; sirali[0].macSayisi=(sirali[0].macSayisi||0)+1; }
+  });
+  renderAtama(); kaydet(); toast('🎯 Tüm maçlara 4. hakem atandı', 'success');
+}
+function dortHakemRastgeleHepsine() {
+  if(!maclar.length||!hakemler.length){ toast('Hakem veya maç yok','error'); return; }
+  maclar.forEach(mac => {
+    const mevcut = atamalar[mac.id] || {};
+    const atananlar = [mevcut.ortaId, mevcut.y1Id, mevcut.y2Id].filter(Boolean);
+    const uygun = _tumHakemler().filter(h =>
+      !atananlar.includes(h.id) &&
+      (!h.mazeret||!h.mazeret.includes(mac.tarih)) &&
+      !hakemCakisiyorMu(h.id, mac, atamalar)
+    );
+    if(uygun.length){ const s=uygun[Math.floor(Math.random()*uygun.length)]; if(!atamalar[mac.id]) atamalar[mac.id]={ortaId:null,y1Id:null,y2Id:null,dortId:null}; atamalar[mac.id].dortId=s.id; }
+  });
+  renderAtama(); kaydet(); toast('🎲 Tüm maçlara rastgele 4. hakem atandı', 'success');
+}
+// ===== GÖZLEMCİ RASTGELE FONKSİYONLARI =====
+
+/**
+ * Gözlemci çakışma kuralı (hakem ile aynı mantık):
+ *  Aynı tarih + aynı saat + aynı stat → ÇAKIŞMA
+ *  Aynı tarih + aynı saat + farklı stat → SERBEST
+ *  Aynı tarih + farklı saat → SERBEST
+ */
+function gozlemciCakisiyorMu(gozlemciId, mac, mevcutGozlemciAtamalari) {
+  for (const [mid, gid] of Object.entries(mevcutGozlemciAtamalari)) {
+    if (gid !== gozlemciId) continue;
+    const digerMac = maclar.find(m => m.id == mid);
+    if (!digerMac) continue;
+    if (digerMac.tarih !== mac.tarih) continue;
+    if (digerMac.saat && mac.saat && digerMac.saat !== mac.saat) continue;
+    const statA = (digerMac.stat || '').trim().toLowerCase();
+    const statB = (mac.stat || '').trim().toLowerCase();
+    if (statA && statB && statA !== statB) continue;
+    return true;
+  }
+  return false;
+}
+
+// Gözlemci o gün zaten atanmış mı (mevcut tur içinde)
+function _gozlemciGundeVar(gozlemciId, tarih, mevcutAtamalar, macListesi) {
+  for(const [mid, gid] of Object.entries(mevcutAtamalar)) {
+    if(gid !== gozlemciId) continue;
+    const m = macListesi.find(x => x.id == mid);
+    if(m && m.tarih === tarih) return true;
+  }
+  return false;
+}
+
+// Arşivlerden gözlemci toplam atama sayısını hesapla (kümülatif)
+function _gozlemciKumulatifSayisi(gozlemciId) {
+  let toplam = 0;
+  atmaArsivi.forEach(k => {
+    const gA = k.gozlemciAtamalari || {};
+    const gB = k.okulGozlemciAtamalari || {};
+    toplam += Object.values(gA).filter(id => id === gozlemciId).length;
+    toplam += Object.values(gB).filter(id => id === gozlemciId).length;
+  });
+  return toplam;
+}
+
+// Sıralama: arşiv kümülatif + bu tur sayısı (az olandan başla)
+function _gozlemciSirala(liste, turSayac) {
+  return [...liste].sort((a, b) => {
+    const sA = _gozlemciKumulatifSayisi(a.id) + (turSayac[a.id] || 0);
+    const sB = _gozlemciKumulatifSayisi(b.id) + (turSayac[b.id] || 0);
+    return sA - sB;
+  });
+}
+
+// Uygun gözlemci bul — kademeli gevşetme
+// gevşeme 0: günde 1 kez + mazeret kontrolü
+// gevşeme 1: mazeret kaldırıldı ama günde 1 kez hâlâ geçerli
+// gevşeme 2: günde 1 kez kuralı da kaldırıldı (zorunlu)
+function _uygunGozlemciler(mac, mevcutAtamalar, macListesi, gevşeme) {
+  return gozlemciler.filter(g => {
+    if(gevşeme < 2 && _gozlemciGundeVar(g.id, mac.tarih, mevcutAtamalar, macListesi)) return false;
+    if(gevşeme < 1 && g.mazeret && g.mazeret.includes(mac.tarih)) return false;
+    return true;
+  });
+}
+
+function gozlemciRastgeleAta(macId) {
+  const mac = maclar.find(m => m.id == macId); if(!mac) return;
+  if(!gozlemciler.length) { toast('Gözlemci yok', 'error'); return; }
+  for(let g = 0; g <= 2; g++) {
+    const uygun = _uygunGozlemciler(mac, gozlemciAtamalari, maclar, g);
+    if(uygun.length) {
+      const sirali = _gozlemciSirala(uygun, {});
+      gozlemciAtamalari[macId] = sirali[0].id;
+      kaydet(); renderAtama(); renderMaclar();
+      toast(`👁️ Gözlemci: ${sirali[0].adSoyad}`, 'success');
+      return;
+    }
+  }
+  toast('Uygun gözlemci bulunamadı', 'error');
+}
+
+function gozlemciSor(macId) {
+  const mac = maclar.find(m => m.id == macId); if(!mac) return;
+  if(!gozlemciler.length) { toast('Gözlemci yok', 'error'); return; }
+  const sec = prompt(`Gözlemci Seç (Maç #${mac.no}):\n${gozlemciler.map((g,i) => `${i+1}. ${g.adSoyad} (${g.uzmanlik}, ⭐${g.not})`).join('\n')}`, '1');
+  if(sec) { const idx = parseInt(sec)-1; if(gozlemciler[idx]) { gozlemciAtamalari[macId] = gozlemciler[idx].id; kaydet(); renderAtama(); renderMaclar(); toast(`Gözlemci: ${gozlemciler[idx].adSoyad}`, 'success'); } }
+}
+
+function gozlemciRastgeleHepsine() {
+  if(!maclar.length || !gozlemciler.length) { toast('Gözlemci veya maç yok', 'error'); return; }
+  const turSayac = {};
+  maclar.forEach(mac => {
+    for(let g = 0; g <= 2; g++) {
+      const uygun = _uygunGozlemciler(mac, gozlemciAtamalari, maclar, g);
+      if(uygun.length) {
+        const sirali = _gozlemciSirala(uygun, turSayac);
+        gozlemciAtamalari[mac.id] = sirali[0].id;
+        turSayac[sirali[0].id] = (turSayac[sirali[0].id] || 0) + 1;
+        break;
+      }
+    }
+  });
+  renderAtama(); renderMaclar(); kaydet();
+  toast('✅ Tüm maçlara gözlemci atandı', 'success');
+}
+
+function gozlemciHepsineAtaOnayli() {
+  const atanmamis = maclar.filter(m => !gozlemciAtamalari[m.id]);
+  const atanmis   = maclar.filter(m =>  gozlemciAtamalari[m.id]);
+  if(!confirm(`Her maça gözlemci atanacak.\n\n• Toplam maç: ${maclar.length}\n• Zaten atanmış: ${atanmis.length} (üzerine yazılmaz)\n• Atanacak: ${atanmamis.length}\n\nDevam edilsin mi?`)) return;
+  gozlemciAtamaYap();
+}
+
+function gozlemciAtamaYap() {
+  if(!maclar.length || !gozlemciler.length) { toast('Gözlemci veya maç yok', 'error'); return; }
+  gozlemciAtamalari = {};
+  const turSayac = {};
+  let atanan = 0, atlayanlar = [];
+
+  // Tarihe göre gruplandır — aynı gündeki maçları birlikte işle
+  const tarihler = [...new Set(maclar.map(m => m.tarih).filter(Boolean))].sort();
+
+  tarihler.forEach(tarih => {
+    const gunMaclari = maclar.filter(m => m.tarih === tarih);
+    gunMaclari.forEach(mac => {
+      for(let g = 0; g <= 2; g++) {
+        const uygun = _uygunGozlemciler(mac, gozlemciAtamalari, maclar, g);
+        if(uygun.length) {
+          const sirali = _gozlemciSirala(uygun, turSayac);
+          gozlemciAtamalari[mac.id] = sirali[0].id;
+          turSayac[sirali[0].id] = (turSayac[sirali[0].id] || 0) + 1;
+          sirali[0].atamaSayisi = (sirali[0].atamaSayisi || 0) + 1;
+          atanan++;
+          return;
+        }
+      }
+      gozlemciAtamalari[mac.id] = null;
+      atlayanlar.push(mac.no);
+    });
+  });
+
+  renderAtama(); renderMaclar(); renderGozlemciler(); kaydet();
+  if(atlayanlar.length) toast(`✅ ${atanan} atandı — ⚠️ Atanamayan maçlar: #${atlayanlar.join(', #')}`, 'error');
+  else toast(`✅ ${atanan} maça gözlemci atandı — günde 1, arşive göre az olandan`, 'success');
+}
+function _syncMacSayilari() {
+  // Tüm hakemler için macSayisi'ni atamalar objesinden yeniden hesapla
+  hakemler.forEach(h => h.macSayisi = 0);
+  Object.values(atamalar).forEach(a => {
+    [a.ortaId, a.y1Id, a.y2Id, a.dortId].forEach(id => {
+      const h = hakemler.find(x => x.id == id);
+      if(h) h.macSayisi = (h.macSayisi || 0) + 1;
+    });
+  });
+}
+function atamaGuncelle(macId, rol, val) {
+  if(!atamalar[macId]) atamalar[macId] = {ortaId:null,y1Id:null,y2Id:null,dortId:null};
+  const a = atamalar[macId];
+  // Aynı hakemi aynı maçta iki farklı role atamayı engelle
+  if(val) {
+    const digerRoller = ['orta','y1','y2','dort'].filter(r=>r!==rol);
+    for(const r of digerRoller) {
+      if(a[r+'Id'] === val) {
+        toast('⚠️ Bu hakem bu maçta zaten başka bir role atanmış!', 'error');
+        renderAtama(); // dropdown'u eski haline döndür
+        return;
+      }
+    }
+  }
+  a[rol+'Id'] = val || null;
+  _syncMacSayilari();
+  kaydet(); renderAtama();
+}
+function gozlemciAtamaGuncelle(macId, val) {
+  gozlemciAtamalari[macId] = val || null;
+  kaydet(); renderAtama(); renderMaclar();
+}
+function renderAtama() {
+  const container = document.getElementById('atama-container');
+  if(!container) return;
+  if(!maclar.length){ container.innerHTML='<div class="card">Maç yok</div>'; return; }
+  container.innerHTML = maclar.map(mac => {
+    const a = atamalar[mac.id] || {};
+    const gozlemciId = gozlemciAtamalari[mac.id];
+    const dortId = (atamalar[mac.id]||{}).dortId;
+    // Her rol için o maçta zaten atanmış ID'leri hesapla
+    const mevcutOrta = a.ortaId, mevcutY1 = a.y1Id, mevcutY2 = a.y2Id, mevcutDort = a.dortId;
+    const oList = hakemler.filter(h=>h.rol==='orta'||h.rol==='her ikisi');
+    const yList = hakemler.filter(h=>h.rol==='yardimci'||h.rol==='her ikisi');
+    const dortList = [...oList,...yList].filter((h,i,arr)=>arr.findIndex(x=>x.id===h.id)===i);
+    const gList = gozlemciler;
+    // Dropdown seçenekleri: seçili olan her zaman göster, diğer rollerde kullanılanları gizle
+    const ortaOptions = oList.map(h => {
+      const kullaniliyor = (h.id===mevcutY1||h.id===mevcutY2||h.id===mevcutDort);
+      if(kullaniliyor && h.id!==mevcutOrta) return ''; // bu maçta başka rolde, gizle
+      return `<option value="${h.id}" ${a.ortaId==h.id?'selected':''}>${h.adSoyad} (⭐${h.not})</option>`;
+    }).join('');
+    const y1Options = yList.map(h => {
+      const kullaniliyor = (h.id===mevcutOrta||h.id===mevcutY2||h.id===mevcutDort);
+      if(kullaniliyor && h.id!==mevcutY1) return '';
+      return `<option value="${h.id}" ${a.y1Id==h.id?'selected':''}>${h.adSoyad}</option>`;
+    }).join('');
+    const y2Options = yList.map(h => {
+      const kullaniliyor = (h.id===mevcutOrta||h.id===mevcutY1||h.id===mevcutDort);
+      if(kullaniliyor && h.id!==mevcutY2) return '';
+      return `<option value="${h.id}" ${a.y2Id==h.id?'selected':''}>${h.adSoyad}</option>`;
+    }).join('');
+    const dortOptions = dortList.map(h => {
+      const kullaniliyor = (h.id===mevcutOrta||h.id===mevcutY1||h.id===mevcutY2);
+      if(kullaniliyor && h.id!==mevcutDort) return '';
+      return `<option value="${h.id}" ${dortId==h.id?'selected':''}>${h.adSoyad} (⭐${h.not})</option>`;
+    }).join('');
+    return `<div class="card" style="border-left:4px solid var(--${mac.zorluk==='kolay'?'easy':mac.zorluk==='orta'?'warning':'danger'})"><div class="flex" style="justify-content:space-between;margin-bottom:10px"><div><b>Maç #${mac.no}</b> — ${mac.ev} vs ${mac.misafir} (${mac.tarihGoster})</div><span class="badge badge-${mac.zorluk==='kolay'?'easy':mac.zorluk==='orta'?'mid':'hard'}">${mac.zorluk}</span></div>
+    <div class="form-row"><div class="form-group"><label>Orta Hakem</label><select onchange="atamaGuncelle('${mac.id}','orta',this.value)"><option value="">—</option>${ortaOptions}</select>
+    ${(yedekAtamalar[mac.id]?.orta||[]).length?`<div style="margin-top:3px"><button class="btn btn-sm" style="background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;font-size:10px" onclick="yedekModalAc('${mac.id}','orta','${a.ortaId||''}')">🔄 Yedek: ${(yedekAtamalar[mac.id].orta).map(id=>getH(id)?.adSoyad||'?').join(' / ')}</button></div>`:''}
+    </div>
+    <div class="form-group"><label>1. Yardımcı</label><select onchange="atamaGuncelle('${mac.id}','y1',this.value)"><option value="">—</option>${y1Options}</select>
+    ${(yedekAtamalar[mac.id]?.y1||[]).length?`<div style="margin-top:3px"><button class="btn btn-sm" style="background:#dcfce7;color:#15803d;border-color:#86efac;font-size:10px" onclick="yedekModalAc('${mac.id}','y1','${a.y1Id||''}')">🔄 Yedek: ${(yedekAtamalar[mac.id].y1).map(id=>getH(id)?.adSoyad||'?').join(' / ')}</button></div>`:''}
+    </div>
+    <div class="form-group"><label>2. Yardımcı</label><select onchange="atamaGuncelle('${mac.id}','y2',this.value)"><option value="">—</option>${y2Options}</select>
+    ${(yedekAtamalar[mac.id]?.y2||[]).length?`<div style="margin-top:3px"><button class="btn btn-sm" style="background:#dcfce7;color:#15803d;border-color:#86efac;font-size:10px" onclick="yedekModalAc('${mac.id}','y2','${a.y2Id||''}')">🔄 Yedek: ${(yedekAtamalar[mac.id].y2).map(id=>getH(id)?.adSoyad||'?').join(' / ')}</button></div>`:''}
+    </div>
+    <div class="form-group"><label>👁️ Gözlemci</label><select onchange="gozlemciAtamaGuncelle('${mac.id}',this.value)"><option value="">— Atanmadı —</option>${gList.map(g=>`<option value="${g.id}" ${gozlemciId==g.id?'selected':''}>${g.adSoyad} (${g.uzmanlik}, ⭐${g.not})</option>`).join('')}</select></div></div>
+    <div class="form-row" style="margin-top:6px;align-items:center;background:var(--surface2);padding:8px;border-radius:var(--radius);border:1px solid var(--border)">
+      <div class="form-group" style="max-width:260px"><label>🟨 4. Hakem</label><select onchange="atamaGuncelle('${mac.id}','dort',this.value)"><option value="">— Atanmadı —</option>${dortOptions}</select></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px">
+        <button class="btn btn-sm" style="background:#7c3aed;color:#fff;border-color:#7c3aed" onclick="dortHakemRastgeleAta('${mac.id}')">🎲 Rastgele 4. Hakem</button>
+        <button class="btn btn-sm" style="background:#0891b2;color:#fff;border-color:#0891b2" onclick="gozlemciRastgeleAta('${mac.id}')">🎲 Rastgele Gözlemci</button>
+        <button class="btn btn-warning btn-sm" onclick="dortHakemSor('${mac.id}')">🎯 4. Hakem Ata</button>
+        <button class="btn btn-success btn-sm" onclick="gozlemciSor('${mac.id}')">👁️ Gözlemci Ata</button>
+      </div>
+    </div></div>`;
+  }).join('');
+  // Tablo görünürse otomatik yenile
+  const tablo = document.getElementById('atama-tablo-bolum');
+  if(tablo && tablo.style.display !== 'none') renderAtamaTablo();
+}
+function renderAtamaTablo() {
+  const bolum  = document.getElementById('atama-tablo-bolum');
+  const icerik = document.getElementById('atama-tablo-icerik');
+  const gosterBtn = document.getElementById('atama-tablo-goster');
+  if(!icerik) return;
+  if(!maclar.length){ toast('Maç yok','error'); return; }
+
+  // Günlere göre grupla
+  const gunler = {};
+  maclar.forEach(m => {
+    const gun = m.tarih || 'Tarihsiz';
+    if(!gunler[gun]) gunler[gun] = [];
+    gunler[gun].push(m);
+  });
+
+  let html = '';
+  Object.keys(gunler).sort().forEach(tarih => {
+    const gunMaclari = gunler[tarih];
+    // Tarih başlığı
+    const ilk = gunMaclari[0];
+    const tarihStr = ilk.tarihGoster || tarih;
+    const gunAdi = tarihGunAdi(tarih);
+    const statSet = [...new Set(gunMaclari.map(m=>(m.stat||'').trim()).filter(Boolean))];
+    const statStr = statSet.join(' / ') || '_______________';
+
+    html += `<table class="atama-mac-tablo">`;
+
+    gunMaclari.forEach((mac, idx) => {
+      const a   = atamalar[mac.id] || {};
+      const goz = gozlemciAtamalari[mac.id];
+      const orta = hakemler.find(h=>h.id==a.ortaId);
+      const y1   = hakemler.find(h=>h.id==a.y1Id);
+      const y2   = hakemler.find(h=>h.id==a.y2Id);
+      const dort = hakemler.find(h=>h.id==a.dortId);
+      const gozObj = gozlemciler.find(g=>g.id==goz);
+
+      const hakemStr = [
+        orta ? `O: ${orta.adSoyad}` : 'O: ___________',
+        y1   ? `Y1: ${y1.adSoyad}` : 'Y1: ___________',
+        y2   ? `Y2: ${y2.adSoyad}` : 'Y2: ___________',
+        dort ? `4: ${dort.adSoyad}` : ''
+      ].filter(Boolean).join('  –  ');
+      const gozStr = gozObj ? `GÖZ: ${gozObj.adSoyad}` : 'GÖZ: _______________';
+      const saatStr = mac.saat ? `SAAT: ${mac.saat}` : 'SAAT: ___:___';
+      const macStat = (mac.stat||'').trim() || statStr;
+      const macSpor = mac.kategori || 'FUTSAL';
+
+      // Her maçta tarih satırı tekrar (orijinal docx gibi)
+      html += `
+      <tr class="tr-tarih">
+        <td class="td-tarih"><b>${tarihStr} ${gunAdi}</b></td>
+        <td class="td-spor"><b>${macSpor}</b></td>
+        <td class="td-stat"><b>${macStat}</b></td>
+      </tr>
+      <tr class="tr-takim">
+        <td class="td-takim">${mac.ev} – ${mac.misafir}</td>
+        <td class="td-kef">KEF</td>
+        <td class="td-bos"></td>
+        <td class="td-saat"><b>${saatStr}</b></td>
+      </tr>
+      <tr class="tr-hakem">
+        <td class="td-hakemler" colspan="2">${hakemStr}</td>
+        <td class="td-goz" colspan="2">${gozStr}</td>
+      </tr>`;
+    });
+    html += `</table>`;
+  });
+
+  icerik.innerHTML = html;
+  bolum.style.display = 'block';
+  if(gosterBtn) gosterBtn.style.display = 'none';
+  bolum.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function tarihGunAdi(iso) {
+  if(!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const gunler = ['PAZAR','PAZARTESİ','SALI','ÇARŞAMBA','PERŞEMBE','CUMA','CUMARTESİ'];
+  const d = new Date(iso);
+  return gunler[d.getDay()] || '';
+}
+
+// ===================== GÖZLEMCİLER =====================
+function addGozlemci() {
+  const ad = document.getElementById('g-ad').value.trim(), soyad = document.getElementById('g-soyad').value.trim();
+  if(!ad||!soyad) { toast('Ad ve soyad gerekli','error'); return; }
+  gozlemciler.push({ id: newId(), ad, soyad, adSoyad: ad+' '+soyad, not: parseFloat(document.getElementById('g-not').value)||0, uzmanlik: document.getElementById('g-uzmanlik').value, atamaSayisi: 0 });
+  renderGozlemciler(); kaydet(); toast('Gözlemci eklendi','success');
+  document.getElementById('g-ad').value = ''; document.getElementById('g-soyad').value = ''; document.getElementById('g-not').value = '';
+}
+function editGozlemci(id) {
+  const g=gozlemciler.find(g=>g.id==id);
+  if(!g) return;
+  document.getElementById('mg-id').value=g.id;
+  document.getElementById('mg-ad').value=g.ad;
+  document.getElementById('mg-soyad').value=g.soyad;
+  document.getElementById('mg-not').value=g.not;
+  document.getElementById('mg-uzmanlik').value=g.uzmanlik;
+  _calState.gozlemci.secilenGunler = (g.mazeret||[]).map(d=>mazeretToISO(d));
+  _calState.gozlemci.yil = new Date().getFullYear();
+  _calState.gozlemci.ay = new Date().getMonth();
+  _calState.gozlemciOkul.secilenGunler = (g.mazeretOkul||[]).map(d=>mazeretToISO(d));
+  _calState.gozlemciOkul.yil = new Date().getFullYear();
+  _calState.gozlemciOkul.ay = new Date().getMonth();
+  switchCalTab('mg','normal');
+  renderCalendar('gozlemci');
+  renderMazeretTags('gozlemci');
+  renderCalendar('gozlemciOkul');
+  renderMazeretTags('gozlemciOkul');
+  openModal('modal-gozlemci');
+}
+function saveGozlemciEdit() {
+  const id=document.getElementById('mg-id').value, g=gozlemciler.find(g=>g.id==id);
+  if(g){
+    g.ad=document.getElementById('mg-ad').value.trim();
+    g.soyad=document.getElementById('mg-soyad').value.trim();
+    g.adSoyad=g.ad+' '+g.soyad;
+    g.not=parseFloat(document.getElementById('mg-not').value)||0;
+    g.uzmanlik=document.getElementById('mg-uzmanlik').value;
+    g.mazeret = [..._calState.gozlemci.secilenGunler];
+    g.mazeretOkul = [..._calState.gozlemciOkul.secilenGunler];
+  }
+  closeModal('modal-gozlemci'); renderGozlemciler(); kaydet(); toast('Güncellendi','success');
+}
+function deleteGozlemciFromModal() { const id=document.getElementById('mg-id').value; if(!confirm('Silinsin mi?')) return; gozlemciler=gozlemciler.filter(g=>g.id!=id); closeModal('modal-gozlemci'); renderGozlemciler(); kaydet(); toast('Silindi'); }
+function renderGozlemciler() {
+  const tbody = document.getElementById('gozlemci-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = gozlemciler.map((g,i)=>`<tr>
+    <td>${i+1}</td>
+    <td><b>${g.adSoyad}</b></td>
+    <td>⭐${g.not.toFixed(1)}</td>
+    <td><span class="badge badge-observer">${g.uzmanlik}</span></td>
+    <td>${g.atamaSayisi||0}</td>
+    <td>
+      <button class="btn btn-outline btn-sm" style="font-size:11px;padding:2px 8px;color:var(--danger);border-color:var(--danger)" onclick="editGozlemci('${g.id}');switchCalTab('mg','normal')" title="Mazeret günleri">
+        📅 ${(g.mazeret||[]).length + (g.mazeretOkul||[]).length > 0 ? `<span style="background:var(--danger);color:#fff;border-radius:10px;padding:1px 6px;font-size:10px">${(g.mazeret||[]).length + (g.mazeretOkul||[]).length}</span>` : 'Mazeret'}
+      </button>
+    </td>
+    <td><button class="btn btn-primary btn-sm" onclick="editGozlemci('${g.id}')">✏️</button></td>
+  </tr>`).join('');
+  const stats = document.getElementById('stats-gozlemci');
+  if(stats) stats.innerHTML = `<div class="stat-card"><div class="stat-num">${gozlemciler.length}</div><div class="stat-label">Gözlemci</div></div><div class="stat-card"><div class="stat-num">${Object.keys(gozlemciAtamalari).filter(k=>gozlemciAtamalari[k]).length}</div><div class="stat-label">Atanan Maç</div></div>`;
+}
+// ===================== KARNE =====================
+let _karneFiltre = 'hakem';
+function karneFiltre(tip) {
+  _karneFiltre = tip;
+  document.getElementById('karne-btn-hakem').className = tip==='hakem'?'btn btn-primary':'btn btn-outline';
+  document.getElementById('karne-btn-hakem-okul').className = tip==='hakem-okul'?'btn btn-success':'btn btn-outline';
+  document.getElementById('karne-btn-gozlemci').className = tip==='gozlemci'?'btn btn-primary':'btn btn-outline';
+  renderKarne();
+}
+function renderKarne() {
+  const container = document.getElementById('karne-container');
+  if(!container) return;
+
+  if(_karneFiltre === 'hakem') {
+    if(!hakemler.length){ container.innerHTML='<div class="card" style="text-align:center;color:var(--text3)">Hakem bulunamadı</div>'; return; }
+    container.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">' + hakemler.map(h => {
+      const gecmisMaclar = _hakemGecmisMaclari(h.id);
+      return `<div class="card"><div class="flex"><div><b>${h.adSoyad}</b><br><span class="badge badge-${h.seviye==='kolay'?'easy':h.seviye==='orta'?'mid':'hard'}">${h.seviye}</span> <span class="badge badge-ref">${h.rol}</span></div><div style="margin-left:auto"><span style="font-size:22px;color:var(--accent)">⭐${h.not.toFixed(1)}</span></div></div>
+      <div class="stats-row" style="margin-top:10px;grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card"><div class="stat-num">${gecmisMaclar.length}</div><div class="stat-label">Normal Maç</div></div>
+        <div class="stat-card"><div class="stat-num">${h.mazeret?.length||0}</div><div class="stat-label">Mazeret</div></div>
+        <div class="stat-card"><div class="stat-num">${h.pzt==='evet'?'✓':'✗'}</div><div class="stat-label">Pzt Topl.</div></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-outline btn-sm" style="width:100%" onclick="gecmisMaclariGoster('hakem','${h.id}')">⚽ Normal Maç Geçmişi (${gecmisMaclar.length})</button></div></div>`;
+    }).join('') + '</div>';
+
+  } else if(_karneFiltre === 'hakem-okul') {
+    if(!hakemler.length){ container.innerHTML='<div class="card" style="text-align:center;color:var(--text3)">Hakem bulunamadı</div>'; return; }
+    container.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">' + hakemler.map(h => {
+      const okulMacListesi = _hakemOkulMaclari(h.id);
+      return `<div class="card" style="border-top:3px solid #059669"><div class="flex"><div><b>${h.adSoyad}</b><br><span class="badge badge-${h.seviye==='kolay'?'easy':h.seviye==='orta'?'mid':'hard'}">${h.seviye}</span> <span class="badge badge-ref">${h.rol}</span></div><div style="margin-left:auto"><span style="font-size:22px;color:var(--accent)">⭐${h.not.toFixed(1)}</span></div></div>
+      <div class="stats-row" style="margin-top:10px;grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card"><div class="stat-num" style="color:#059669">${okulMacListesi.length}</div><div class="stat-label">Okul Maçı</div></div>
+        <div class="stat-card"><div class="stat-num">${okulMacListesi.filter(m=>(okulAtamalar[m.id]||{}).ortaId==h.id).length}</div><div class="stat-label">Orta Hakem</div></div>
+        <div class="stat-card"><div class="stat-num">${okulMacListesi.filter(m=>{const a=okulAtamalar[m.id]||{};return a.y1Id==h.id||a.y2Id==h.id;}).length}</div><div class="stat-label">Yardımcı</div></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-sm" style="width:100%;background:#059669;color:#fff;border-color:#059669" onclick="gecmisMaclariGoster('hakem-okul','${h.id}')">🏫 Okul Maç Geçmişi (${okulMacListesi.length})</button></div></div>`;
+    }).join('') + '</div>';
+
+  } else {
+    if(!gozlemciler.length){ container.innerHTML='<div class="card" style="text-align:center;color:var(--text3)">Gözlemci bulunamadı</div>'; return; }
+    container.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">' + gozlemciler.map(g => {
+      const gecmisMaclar = _gozlemciGecmisMaclari(g.id);
+      return `<div class="card"><div class="flex"><div><b>${g.adSoyad}</b><br><span class="badge badge-observer">${g.uzmanlik}</span></div><div style="margin-left:auto"><span style="font-size:22px;color:var(--accent)">⭐${g.not.toFixed(1)}</span></div></div>
+      <div class="stats-row" style="margin-top:10px;grid-template-columns:repeat(2,1fr)">
+        <div class="stat-card"><div class="stat-num">${gecmisMaclar.length}</div><div class="stat-label">Toplam Atama</div></div>
+        <div class="stat-card"><div class="stat-num">${g.atamaSayisi||0}</div><div class="stat-label">Kayıtlı Atama</div></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-outline btn-sm" style="width:100%;border-color:#7c3aed;color:#7c3aed" onclick="gecmisMaclariGoster('gozlemci','${g.id}')">📋 Geçmiş Maçları Göster (${gecmisMaclar.length})</button></div></div>`;
+    }).join('') + '</div>';
+  }
+}
+function _hakemGecmisMaclari(hakemId) {
+  return maclar.filter(m => {
+    const a = atamalar[m.id] || {};
+    return a.ortaId==hakemId || a.y1Id==hakemId || a.y2Id==hakemId || a.dortId==hakemId;
+  });
+}
+function _hakemOkulMaclari(hakemId) {
+  return okulMaclar.filter(m => {
+    const a = okulAtamalar[m.id] || {};
+    return a.ortaId==hakemId || a.y1Id==hakemId || a.y2Id==hakemId;
+  });
+}
+function _gozlemciGecmisMaclari(gozlemciId) {
+  return maclar.filter(m => gozlemciAtamalari[m.id]==gozlemciId);
+}
+function gecmisMaclariGoster(tip, id) {
+  let kisi, maclari, baslik;
+  if(tip==='hakem') {
+    kisi = hakemler.find(h=>h.id==id);
+    maclari = _hakemGecmisMaclari(id);
+    baslik = `⚽ ${kisi?.adSoyad} — Normal Maç Geçmişi`;
+  } else if(tip==='hakem-okul') {
+    kisi = hakemler.find(h=>h.id==id);
+    maclari = _hakemOkulMaclari(id);
+    baslik = `🏫 ${kisi?.adSoyad} — Okul Maç Geçmişi`;
+  } else {
+    kisi = gozlemciler.find(g=>g.id==id);
+    maclari = _gozlemciGecmisMaclari(id);
+    baslik = `👁️ ${kisi?.adSoyad} — Gözlemlenen Maçlar`;
+  }
+  document.getElementById('gecmis-modal-baslik').textContent = baslik;
+  if(!maclari.length) {
+    document.getElementById('gecmis-modal-icerik').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3)">Henüz atanmış maç bulunmuyor.</div>';
+  } else {
+    const satirlar = maclari.map(m => {
+      let rol = '';
+      if(tip==='hakem') {
+        const a = atamalar[m.id]||{};
+        if(a.ortaId==id) rol='<span class="badge badge-ref">Orta</span>';
+        else if(a.y1Id==id) rol='<span class="badge badge-assist">1.Yrd</span>';
+        else if(a.y2Id==id) rol='<span class="badge badge-assist">2.Yrd</span>';
+        else if(a.dortId==id) rol='<span class="badge" style="background:#f3e8ff;color:#7c3aed">4.Hakem</span>';
+      } else if(tip==='hakem-okul') {
+        const a = okulAtamalar[m.id]||{};
+        if(a.ortaId==id) rol='<span class="badge badge-ref">Orta</span>';
+        else if(a.y1Id==id) rol='<span class="badge badge-assist">1.Yrd</span>';
+        else if(a.y2Id==id) rol='<span class="badge badge-assist">2.Yrd</span>';
+      } else {
+        rol='<span class="badge badge-observer">Gözlemci</span>';
+      }
+      return `<tr><td><b>${m.no}</b></td><td>${m.tarihGoster||m.tarih}</td><td>${m.saat||'—'}</td><td>${m.ev} vs ${m.misafir}</td><td>${m.kategori||'—'}</td><td><span class="badge badge-${m.zorluk==='kolay'?'easy':m.zorluk==='orta'?'mid':'hard'}">${m.zorluk}</span></td><td>${rol}</td></tr>`;
+    }).join('');
+    document.getElementById('gecmis-modal-icerik').innerHTML = `
+      <div style="margin-bottom:10px;color:var(--text2);font-size:13px">Toplam <b>${maclari.length}</b> maç</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Maç</th><th>Kategori</th><th>Zorluk</th><th>Rol</th></tr></thead>
+        <tbody>${satirlar}</tbody>
+      </table></div>`;
+  }
+  openModal('modal-gecmis');
+}
+// ===================== İÇE AKTAR =====================
+function importHakemler(input) {
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const wb = XLSX.read(e.target.result, { type:'binary', cellDates: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
+    const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: true });
+    let eklenen = 0;
+    rows.forEach((row, i) => {
+      const rowRaw = rowsRaw[i] || {};
+      const ad = (row.Ad||'').toString().trim(), soyad = (row.Soyad||'').toString().trim();
+      if(!ad||!soyad) return;
+      // Mazeret: virgülle ayrılmış tarihler, Excel serial veya string olabilir
+      let mazeretler = [];
+      const mazeretRaw = rowRaw.Mazeret !== undefined ? rowRaw.Mazeret : (row.Mazeret||'');
+      if(mazeretRaw !== '' && mazeretRaw !== undefined) {
+        const str = mazeretRaw.toString();
+        mazeretler = str.split(',').map(s => _excelTarihCoz(s.trim())).filter(Boolean);
+      }
+      hakemler.push({
+        id: newId(), ad, soyad, adSoyad: ad+' '+soyad,
+        seviye: normV(row.Seviye||'orta'),
+        rol:    normV(row.Rol||'yardimci'),
+        not:    parseFloat(row.Not||row.Rating||0)||0,
+        pzt:    normV(row.Pzt||'hayir'),
+        sal:    normV(row.Sal||'hayir'),
+        per:    normV(row.Per||'hayir'),
+        mazeret: mazeretler,
+        macSayisi: 0
+      });
+      eklenen++;
+    });
+    renderHakemler(); kaydet(); toast(`✅ ${eklenen} hakem aktarıldı`, 'success');
+  };
+  r.readAsBinaryString(file); input.value='';
+}
+function _excelTarihCoz(val) {
+  if(val === undefined || val === null || val === '') return '';
+  // Excel serial number (sayısal) — XLSX raw:true ile gelir
+  if(typeof val === 'number' && !isNaN(val)) {
+    // Serial'i gün bileşenlerine böl (timezone'dan bağımsız, tam sayı aritmetiği)
+    // Excel 1900 sisteminde 1 = 1 Ocak 1900; 25569 = 1 Ocak 1970
+    // Günlük ofset hesabı:
+    const gunSayisi = Math.floor(val); // ondalık = saat, tam kısım = gün
+    const msUTC = (gunSayisi - 25569) * 86400000;
+    const d = new Date(msUTC);
+    // XLSX UTC gece yarısı üretir, UTC metodları kullan
+    const yil = d.getUTCFullYear(), ay = String(d.getUTCMonth()+1).padStart(2,'0'), gun = String(d.getUTCDate()).padStart(2,'0');
+    return `${yil}-${ay}-${gun}`;
+  }
+  // JS Date objesi — XLSX cellDates:true ile üretilir, UTC gece yarısıdır
+  if(val instanceof Date) {
+    const yil = val.getUTCFullYear(), ay = String(val.getUTCMonth()+1).padStart(2,'0'), gun = String(val.getUTCDate()).padStart(2,'0');
+    return `${yil}-${ay}-${gun}`;
+  }
+  const s = val.toString().trim();
+  // gg.aa.yyyy veya gg/aa/yyyy
+  if(/^\d{1,2}[\.\/]\d{1,2}[\.\/]\d{4}$/.test(s)) {
+    const p = s.split(/[\.\/]/);
+    return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
+  }
+  // yyyy-mm-dd (zaten doğru)
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  // yyyy.mm.dd veya yyyy/mm/dd
+  if(/^\d{4}[\.\/]\d{2}[\.\/]\d{2}$/.test(s)) {
+    const p = s.split(/[\.\/]/);
+    return `${p[0]}-${p[1]}-${p[2]}`;
+  }
+  // ISO datetime string (ör: "2025-06-15T00:00:00.000Z") — UTC tarih al
+  if(/^\d{4}-\d{2}-\d{2}T/.test(s)) return s.slice(0, 10);
+  return s;
+}
+function _excelSaatCoz(val) {
+  if(val === undefined || val === null || val === '') return '';
+  // Excel saat serial (0–1 arası ondalık)
+  if(typeof val === 'number') {
+    const toplamSaniye = Math.round(val * 86400);
+    const saat = Math.floor(toplamSaniye / 3600) % 24;
+    const dakika = Math.floor((toplamSaniye % 3600) / 60);
+    return `${String(saat).padStart(2,'0')}:${String(dakika).padStart(2,'0')}`;
+  }
+  // JS Date objesi
+  if(val instanceof Date) {
+    return `${String(val.getHours()).padStart(2,'0')}:${String(val.getMinutes()).padStart(2,'0')}`;
+  }
+  const s = val.toString().trim();
+  // HH:MM veya HH:MM:SS
+  if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)) return s.slice(0,5);
+  // Tarih+saat string içinden saat çek (ör: "2025-06-15 15:30")
+  const m = s.match(/(\d{1,2}):(\d{2})/);
+  if(m) return `${m[1].padStart(2,'0')}:${m[2]}`;
+  return s;
+}
+function importMaclar(input) {
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const wb = XLSX.read(e.target.result, { type:'binary', cellDates: true });
+    let eklenen = 0;
+
+    // Her sayfayı tara
+    wb.SheetNames.forEach(sheetName => {
+      const ws = wb.Sheets[sheetName];
+      const rows    = XLSX.utils.sheet_to_json(ws, { raw: false, dateNF: 'yyyy-mm-dd', defval: '' });
+      const rowsRaw = XLSX.utils.sheet_to_json(ws, { raw: true, defval: '' });
+
+      rows.forEach((row, i) => {
+        const rowRaw = rowsRaw[i] || {};
+
+        // Başlık normalizasyonu — boşluk ve büyük/küçük harf farkını gider
+        const get = (...keys) => {
+          for(const k of keys) {
+            const found = Object.keys(row).find(rk => rk.trim().toLowerCase() === k.toLowerCase());
+            if(found && row[found] !== '' && row[found] !== undefined) return row[found];
+            const foundRaw = Object.keys(rowRaw).find(rk => rk.trim().toLowerCase() === k.toLowerCase());
+            if(foundRaw && rowRaw[foundRaw] !== '' && rowRaw[foundRaw] !== undefined) return rowRaw[foundRaw];
+          }
+          return '';
+        };
+
+        // Maç numarası — yoksa satır geç
+        const noRaw = get('m.no', 'maçno', 'macno', 'no', 'm no');
+        if(!noRaw && noRaw !== 0) return;
+        const no = noRaw.toString().trim();
+        if(!no || isNaN(parseInt(no))) return;
+
+        const ev  = get('ev sahibi takım', 'ev sahibi takım ', 'ev sahibi', 'evsahibi', 'ev').toString().trim();
+        const mis = get('misafir takım', 'misafir takım ', 'misafir').toString().trim();
+        if(!ev || !mis) return;
+
+        // Tarih
+        const tarihKey = Object.keys(rowRaw).find(k => /tarih/i.test(k));
+        const tarihVal = tarihKey ? rowRaw[tarihKey] : '';
+        const tarih = _excelTarihCoz(tarihVal) || _excelTarihCoz(get('tarih', 'tarih '));
+
+        // Saat
+        const saatKey = Object.keys(rowRaw).find(k => /^saat\s*$/i.test(k.trim()));
+        const saatVal = saatKey ? rowRaw[saatKey] : '';
+        const saat = _excelSaatCoz(saatVal) || _excelSaatCoz(get('saat', 'saat '));
+
+        const kategori = get('kategori').toString().trim();
+        const stat     = get('stat', 'stat ').toString().trim();
+
+        maclar.push({
+          id: newId(),
+          no,
+          tarih,
+          tarihGoster: formatDate(tarih),
+          saat,
+          kategori,
+          stat,
+          ev,
+          misafir: mis,
+          zorluk: 'orta'
+        });
+        eklenen++;
+      });
+    });
+
+    renderMaclar(); kaydet();
+    toast(`✅ ${eklenen} maç aktarıldı`, 'success');
+  };
+  r.readAsBinaryString(file); input.value='';
+}
+function importGozlemciler(input) {
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const wb = XLSX.read(e.target.result, { type:'binary', cellDates: true });
+    const rows    = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false });
+    const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: true });
+    let eklenen = 0;
+    rows.forEach((row, i) => {
+      const rowRaw = rowsRaw[i] || {};
+      const ad = (row.Ad||'').toString().trim();
+      const soyad = (row.Soyad||'').toString().trim();
+      if(!ad || !soyad) return;
+
+      // Mazeret (normal maçlar) — virgülle ayrılmış tarihler
+      let mazeretler = [];
+      const mRaw = rowRaw.Mazeret !== undefined ? rowRaw.Mazeret : (row.Mazeret||'');
+      if(mRaw !== '' && mRaw !== undefined) {
+        mazeretler = mRaw.toString().split(',').map(s => _excelTarihCoz(s.trim())).filter(Boolean);
+      }
+
+      // MazeretOkul (okul maçları) — virgülle ayrılmış tarihler
+      let mazeretOkul = [];
+      const moRaw = rowRaw.MazeretOkul !== undefined ? rowRaw.MazeretOkul
+                  : rowRaw['Mazeret Okul'] !== undefined ? rowRaw['Mazeret Okul']
+                  : (row.MazeretOkul || row['Mazeret Okul'] || '');
+      if(moRaw !== '' && moRaw !== undefined) {
+        mazeretOkul = moRaw.toString().split(',').map(s => _excelTarihCoz(s.trim())).filter(Boolean);
+      }
+
+      gozlemciler.push({
+        id: newId(), ad, soyad, adSoyad: ad+' '+soyad,
+        not: parseFloat(row.Not || row.Rating || 0) || 0,
+        uzmanlik: normV(row.Uzmanlik || row.Uzmanlık || 'hepsi'),
+        atamaSayisi: 0,
+        mazeret: mazeretler,
+        mazeretOkul: mazeretOkul
+      });
+      eklenen++;
+    });
+    renderGozlemciler(); kaydet();
+    toast(`✅ ${eklenen} gözlemci aktarıldı`, 'success');
+  };
+  r.readAsBinaryString(file); input.value='';
+}
+function normV(s){ return (s||'').toString().toLowerCase().trim(); }
+function quickAssign(macId) { const mac=maclar.find(m=>m.id==macId); if(!mac) return; const oList=hakemler.filter(h=>h.rol==='orta'||h.rol==='her ikisi'); const yList=hakemler.filter(h=>h.rol==='yardimci'||h.rol==='her ikisi'); const orta=prompt(`Orta hakem seç:\n${oList.map((h,i)=>`${i+1}. ${h.adSoyad}`).join('\n')}`, '1'); if(orta){ const idx=parseInt(orta)-1; if(oList[idx]) atamalar[macId]={...atamalar[macId], ortaId:oList[idx].id}; } const y1=prompt(`1. Yardımcı seç:\n${yList.map((h,i)=>`${i+1}. ${h.adSoyad}`).join('\n')}`, '1'); if(y1){ const idx=parseInt(y1)-1; if(yList[idx]) atamalar[macId]={...atamalar[macId], y1Id:yList[idx].id}; } const y2=prompt(`2. Yardımcı seç:\n${yList.map((h,i)=>`${i+1}. ${h.adSoyad}`).join('\n')}`, '2'); if(y2){ const idx=parseInt(y2)-1; if(yList[idx]) atamalar[macId]={...atamalar[macId], y2Id:yList[idx].id}; } kaydet(); renderMaclar(); renderAtama(); toast('Atama yapıldı','success'); }
+function kaydetAtamalar() { kaydet(); toast('Atamalar kaydedildi','success'); }
+function exportExcel() { const wb=XLSX.utils.book_new(); const ws=XLSX.utils.json_to_sheet(maclar.map(m=>{ const a=atamalar[m.id]||{}; const g=getG(gozlemciAtamalari[m.id]); return { 'Maç No':m.no, Tarih:m.tarihGoster, Saat:m.saat, 'Ev Sahibi':m.ev, Misafir:m.misafir, Zorluk:m.zorluk, 'Orta Hakem':getH(a.ortaId)?.adSoyad||'—', '1.Yardımcı':getH(a.y1Id)?.adSoyad||'—', '2.Yardımcı':getH(a.y2Id)?.adSoyad||'—', '4.Hakem':getH(a.dortId)?.adSoyad||'—', Gözlemci:g?.adSoyad||'—' }; })); XLSX.utils.book_append_sheet(wb, ws, 'Atamalar'); XLSX.writeFile(wb, `atamalar_${new Date().toISOString().slice(0,10)}.xlsx`); toast('Excel indirildi','success'); }
+function exportPDF() { const printWin=window.open('','_blank'); printWin.document.write(`<html><head><title>Atama Raporu</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#1a3a5c;color:#fff}</style></head><body><h1>Hakem Atama Listesi</h1><table><tr><th>Maç No</th><th>Tarih</th><th>Ev Sahibi</th><th>Misafir</th><th>Orta Hakem</th><th>1.Yardımcı</th><th>2.Yardımcı</th><th>4.Hakem</th><th>Gözlemci</th></tr>${maclar.map(m=>{ const a=atamalar[m.id]||{}; const g=getG(gozlemciAtamalari[m.id]); return `<tr><td>${m.no}</td><td>${m.tarihGoster}</td><td>${m.ev}</td><td>${m.misafir}</td><td>${getH(a.ortaId)?.adSoyad||'—'}</td><td>${getH(a.y1Id)?.adSoyad||'—'}</td><td>${getH(a.y2Id)?.adSoyad||'—'}</td><td>${getH(a.dortId)?.adSoyad||'—'}</td><td>${g?.adSoyad||'—'}</td></tr>`; }).join('')}</table></body></html>`); printWin.document.close(); printWin.print(); }
+function backupJSON() { const data={hakemler,maclar,gozlemciler,atamalar,gozlemciAtamalari,seyahatSureleri,yedekAtamalar,okulMaclar,okulAtamalar,okulGozlemciAtamalari,atmaArsivi}; const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`haksis_yedek_${new Date().toISOString().slice(0,10)}.json`; a.click(); toast('Yedek indirildi','success'); }
+function restoreJSON(input) { const file=input.files[0]; if(!file) return; const r=new FileReader(); r.onload=e=>{ const data=JSON.parse(e.target.result); if(data.hakemler) hakemler=data.hakemler; if(data.maclar) maclar=data.maclar; if(data.gozlemciler) gozlemciler=data.gozlemciler; if(data.atamalar) atamalar=data.atamalar; if(data.gozlemciAtamalari) gozlemciAtamalari=data.gozlemciAtamalari; if(data.seyahatSureleri) seyahatSureleri=data.seyahatSureleri; if(data.yedekAtamalar) yedekAtamalar=data.yedekAtamalar; if(data.okulMaclar) okulMaclar=data.okulMaclar; if(data.okulAtamalar) okulAtamalar=data.okulAtamalar; if(data.okulGozlemciAtamalari) okulGozlemciAtamalari=data.okulGozlemciAtamalari; if(data.atmaArsivi) atmaArsivi=data.atmaArsivi; kaydet(); renderHakemler(); renderMaclar(); renderGozlemciler(); renderAtama(); renderSeyahatListesi(); renderOkulMaclar(); renderKlasor(); toast('Yedek yüklendi','success'); }; r.readAsText(file); input.value=''; }
+function importOkulMaclar(input) {
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const wb = XLSX.read(e.target.result, { type:'binary', cellDates: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false, dateNF: 'yyyy-mm-dd' });
+    const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: true });
+    let eklenen = 0;
+    rows.forEach((row, i) => {
+      const rowRaw = rowsRaw[i] || {};
+      const ev  = (row.EvSahibi||row.ev||row.EvOkulu||'').toString().trim();
+      const mis = (row.Misafir||row.misafir||row.MisafirOkul||'').toString().trim();
+      if(!ev||!mis) return;
+      const tarihRaw = rowRaw.Tarih !== undefined ? rowRaw.Tarih : (row.Tarih||'');
+      const tarih = _excelTarihCoz(tarihRaw) || _excelTarihCoz(row.Tarih||'');
+      const saatRaw = rowRaw.Saat !== undefined ? rowRaw.Saat : (row.Saat||'');
+      const saat = _excelSaatCoz(saatRaw) || _excelSaatCoz(row.Saat||'');
+      okulMaclar.push({
+        id: newId(),
+        no: (row.MacNo||row.no||'').toString(),
+        tarih,
+        tarihGoster: formatDate(tarih),
+        saat,
+        kategori: (row.Kategori||'').toString(),
+        stat:     (row.Stat||'').toString(),
+        ev,
+        misafir:  mis,
+        zorluk:   normV(row.Zorluk||'orta'),
+        tip: 'okul'
+      });
+      eklenen++;
+    });
+    renderOkulMaclar(); kaydet();
+    toast(`✅ ${eklenen} okul maçı aktarıldı`, 'success');
+  };
+  r.readAsBinaryString(file); input.value='';
+}
+function okulMaclariTemizle() {
+  if(!confirm('Tüm okul maçları ve atamaları silinsin mi?')) return;
+  okulMaclar=[]; okulAtamalar={}; okulGozlemciAtamalari={};
+  renderOkulMaclar(); kaydet(); toast('Okul maçları temizlendi');
+}
+function downloadTemplate(tip) { const wb=XLSX.utils.book_new(); let data=[]; if(tip==='hakemler') data=[{Ad:'Ahmet',Soyad:'Yılmaz',Seviye:'zor',Rol:'orta',Not:8.5,Pzt:'evet',Sal:'evet',Per:'evet',Mazeret:'15.06.2025'}]; if(tip==='maclar') data=[{MacNo:'001',Tarih:'15.06.2025',Saat:'15:00',Kategori:'Süper Lig',Stat:'Atatürk',EvSahibi:'Takım A',Misafir:'Takım B',Zorluk:'zor'}]; if(tip==='gozlemci') data=[{Ad:'Ali',Soyad:'Kaya',Rating:9.0,Uzmanlik:'zor'}]; if(tip==='okul-maclar') data=[{MacNo:'001',Tarih:'15.06.2025',Saat:'10:00',Kategori:'Okul Ligi A',Stat:'Okul Sahası',EvSahibi:'Atatürk İlkokulu',Misafir:'Cumhuriyet İlkokulu',Zorluk:'orta'},{MacNo:'002',Tarih:'15.06.2025',Saat:'11:30',Kategori:'Okul Ligi A',Stat:'Okul Sahası',EvSahibi:'İstiklal Ortaokulu',Misafir:'Fatih Ortaokulu',Zorluk:'kolay'}]; const ws=XLSX.utils.json_to_sheet(data); XLSX.utils.book_append_sheet(wb, ws, tip); XLSX.writeFile(wb, `${tip}_sablonu.xlsx`); toast('Şablon indirildi','success'); }
+function clearMaclar() { if(confirm('Maçlar ve atamalar silinsin?')){ maclar=[]; atamalar={}; gozlemciAtamalari={}; renderMaclar(); renderAtama(); kaydet(); toast('Temizlendi'); } }
+function clearAll() { if(confirm('TÜM VERİ SİLİNSİN?')){ hakemler=[]; maclar=[]; gozlemciler=[]; atamalar={}; gozlemciAtamalari={}; seyahatSureleri={}; yedekAtamalar={}; okulMaclar=[]; okulAtamalar={}; okulGozlemciAtamalari={}; atmaArsivi=[]; localStorage.clear(); renderHakemler(); renderMaclar(); renderGozlemciler(); renderAtama(); renderSeyahatListesi(); renderOkulMaclar(); renderKlasor(); toast('Tüm veri silindi'); } }
+// ===================== OKUL MAÇLARI =====================
+
+function addOkulMac() {
+  const no = document.getElementById('om-no').value.trim();
+  const tarih = document.getElementById('om-tarih').value;
+  const ev = document.getElementById('om-ev').value.trim();
+  const mis = document.getElementById('om-misafir').value.trim();
+  if(!no||!tarih||!ev||!mis) { toast('Eksik bilgi', 'error'); return; }
+  okulMaclar.push({
+    id: newId(), no, tarih,
+    tarihGoster: formatDate(tarih),
+    saat: document.getElementById('om-saat').value,
+    kategori: document.getElementById('om-kategori').value,
+    stat: document.getElementById('om-stat').value,
+    ev, misafir: mis,
+    zorluk: document.getElementById('om-zorluk').value,
+    tip: 'okul'
+  });
+  renderOkulMaclar(); kaydet(); toast('Okul maçı eklendi', 'success');
+  ['om-no','om-ev','om-misafir','om-kategori','om-stat'].forEach(id=>{document.getElementById(id).value='';});
+}
+
+function deleteOkulMac(id) {
+  if(!confirm('Sil?')) return;
+  okulMaclar = okulMaclar.filter(m=>m.id!=id);
+  delete okulAtamalar[id];
+  delete okulGozlemciAtamalari[id];
+  renderOkulMaclar(); kaydet(); toast('Silindi');
+}
+
+function okulTumunuSec(checked) {
+  document.querySelectorAll('.okul-cb').forEach(cb => cb.checked = checked);
+}
+
+function getSeciliOkulMaclar() {
+  return okulMaclar.filter(m => {
+    const cb = document.getElementById('okul-cb-'+m.id);
+    return cb && cb.checked;
+  });
+}
+
+// 21-gün denge kuralı — okul maçları için (hem okulAtamalar hem normal atamalar tarar)
+function okulDengeKuraliEliyorMu(hakem, mac) {
+  const aktif = document.getElementById('okul-denge') && document.getElementById('okul-denge').checked;
+  if(!aktif) return false;
+  const macTarih = new Date(mac.tarih);
+  const sinir = new Date(macTarih); sinir.setDate(sinir.getDate() - 21);
+
+  // Okul maçlarını tara
+  const okulCakisma = okulMaclar.some(m => {
+    if(m.id == mac.id) return false;
+    const mT = new Date(m.tarih);
+    if(mT < sinir || mT >= macTarih) return false;
+    const a = okulAtamalar[m.id] || {};
+    if(![a.ortaId, a.y1Id, a.y2Id].includes(hakem.id)) return false;
+    return m.ev===mac.ev||m.misafir===mac.misafir||m.ev===mac.misafir||m.misafir===mac.ev;
+  });
+  if(okulCakisma) return true;
+
+  // Normal maçları da tara
+  return maclar.some(m => {
+    const mT = new Date(m.tarih);
+    if(mT < sinir || mT >= macTarih) return false;
+    const a = atamalar[m.id] || {};
+    if(![a.ortaId, a.y1Id, a.y2Id, a.dortId].includes(hakem.id)) return false;
+    return m.ev===mac.ev||m.misafir===mac.misafir||m.ev===mac.misafir||m.misafir===mac.ev;
+  });
+}
+
+// Okul maçı için hakem ata (tek maç) — mazeretOkul kullanır, okulMacSayisi ile adil dağılır
+function _okulMacAtaEkibi(mac, mod, eksikAtananlar) {
+  const mevcutAtamalar = {}; // atama çakışması için tüm atamaları birleştir
+  Object.entries(atamalar).forEach(([k,v]) => mevcutAtamalar[k] = v);
+  // okulAtamalar'ı da ekle (orta/y1/y2 eşleştirme için)
+  Object.entries(okulAtamalar).forEach(([k,v]) => {
+    if(!mevcutAtamalar[k]) mevcutAtamalar[k] = {ortaId:v.ortaId,y1Id:v.y1Id,y2Id:v.y2Id,dortId:null};
+  });
+
+  // Okul maçı özel mazeretOkul kontrolü (yoksa normal mazeret'e bak)
+  const filtre = (hakem, atananlar=[]) => {
+    const okulMazeret = Array.isArray(hakem.mazeretOkul) ? hakem.mazeretOkul : [];
+    const normalMazeret = Array.isArray(hakem.mazeret) ? hakem.mazeret : [];
+    if(okulMazeret.includes(mac.tarih)) return false;
+    if(normalMazeret.includes(mac.tarih)) return false;
+    if(ambargoKontrol(hakem, mac)) return false;
+    if(hakemCakisiyorMu(hakem.id, mac, mevcutAtamalar)) return false;
+    if(okulDengeKuraliEliyorMu(hakem, mac)) return false;
+    if(atananlar.includes(hakem.id)) return false;
+    return true;
+  };
+
+  // Adil sıralama: okul maçı atama sayısını ayrı tut (okulMacSayisi)
+  const okulSayisi = (h) => {
+    if(eksikAtananlar) {
+      // blok atama modunda o turda atananları da say
+      return (h.okulMacSayisi||0) + (eksikAtananlar[h.id]||0);
+    }
+    return h.okulMacSayisi||0;
+  };
+
+  // Okul maçlarında rol kısıtı yok — tüm hakemler her role atanabilir
+  let sO = hakemler.filter(h=>filtre(h));
+  if(mod==='rastgele') sO.sort(()=>Math.random()-0.5);
+  else if(mod==='rating') sO.sort((a,b)=>b.not-a.not);
+  else sO.sort((a,b)=>okulSayisi(a)-okulSayisi(b));
+  const orta = sO[0];
+
+  let sY = hakemler.filter(h=>filtre(h,[orta?.id].filter(Boolean)));
+  if(mod==='rastgele') sY.sort(()=>Math.random()-0.5);
+  else if(mod==='rating') sY.sort((a,b)=>b.not-a.not);
+  else sY.sort((a,b)=>okulSayisi(a)-okulSayisi(b));
+  const y1 = sY[0];
+  const y2 = sY.filter(h=>h.id!==y1?.id && !akrabalikCakisiyorMu(h.id, y1?.id))[0];
+
+  return { ortaId: orta?.id||null, y1Id: y1?.id||null, y2Id: y2?.id||null };
+}
+
+// Okul atama sonrası okulMacSayisi güncelle
+function _okulMacSayisiGuncelle() {
+  hakemler.forEach(h => h.okulMacSayisi = 0);
+  Object.values(okulAtamalar).forEach(a => {
+    [a.ortaId, a.y1Id, a.y2Id].forEach(id => {
+      const h = hakemler.find(x=>x.id==id);
+      if(h) h.okulMacSayisi = (h.okulMacSayisi||0) + 1;
+    });
+  });
+}
+
+function okulAtamaYap() {
+  const secili = getSeciliOkulMaclar();
+  if(!secili.length) { toast('Önce maç seçin', 'error'); return; }
+  if(!hakemler.length) { toast('Hakem yok', 'error'); return; }
+  const mod = document.getElementById('okul-mod').value;
+  _okulMacSayisiGuncelle();
+  let atanan = 0;
+  secili.forEach(mac => {
+    const ekip = _okulMacAtaEkibi(mac, mod);
+    okulAtamalar[mac.id] = ekip;
+    if(ekip.ortaId || ekip.y1Id) {
+      atanan++;
+      // Bu tur içinde sayacı güncelle ki sıradaki maçta adil dağılım bozulmasın
+      [ekip.ortaId, ekip.y1Id, ekip.y2Id].forEach(id => {
+        const h = hakemler.find(x=>x.id==id);
+        if(h) h.okulMacSayisi = (h.okulMacSayisi||0) + 1;
+      });
+    }
+  });
+  _okulMacSayisiGuncelle(); // Gerçek sayıya sıfırla
+  renderOkulMaclar(); kaydet();
+  toast(`✅ ${atanan} okul maçına atama yapıldı`, 'success');
+}
+
+function okulTumunuAta() {
+  if(!okulMaclar.length||!hakemler.length){ toast('Hakem veya maç yok','error'); return; }
+  const mod = document.getElementById('okul-mod').value;
+  okulAtamalar = {};
+  hakemler.forEach(h => h.okulMacSayisi = 0);
+  let atanan = 0;
+  okulMaclar.forEach(mac => {
+    const ekip = _okulMacAtaEkibi(mac, mod);
+    okulAtamalar[mac.id] = ekip;
+    if(ekip.ortaId || ekip.y1Id) {
+      atanan++;
+      [ekip.ortaId, ekip.y1Id, ekip.y2Id].forEach(id => {
+        const h = hakemler.find(x=>x.id==id);
+        if(h) h.okulMacSayisi = (h.okulMacSayisi||0) + 1;
+      });
+    }
+  });
+  _okulMacSayisiGuncelle();
+  renderOkulMaclar(); kaydet();
+  toast(`✅ Tüm ${atanan} okul maçına atama yapıldı`, 'success');
+}
+
+function okulBolumAta() {
+  const secili = getSeciliOkulMaclar();
+  if(secili.length < 2) { toast('En az 2 maç seçin', 'error'); return; }
+  if(!hakemler.length) { toast('Hakem yok', 'error'); return; }
+  const mod = document.getElementById('okul-mod').value;
+
+  // DÖNEN BLOK ATAMA: İlk maç için en uygun 3 hakem seç (O, Y1, Y2).
+  // Sonraki maçlarda aynı 3 hakem DÖNEREK rol değiştirir:
+  //   Maç 1: [0]=Orta  [1]=Y1  [2]=Y2
+  //   Maç 2: [1]=Orta  [2]=Y1  [0]=Y2
+  //   Maç 3: [2]=Orta  [0]=Y1  [1]=Y2
+  //   Maç 4: [0]=Orta  [1]=Y1  [2]=Y2  ...
+  // Böylece her hakem her maçta farklı rol üstlenir.
+
+  _okulMacSayisiGuncelle();
+
+  // İlk maç için 3 uygun hakem bul
+  const ilkMac = secili[0];
+  const mevcutAtamalarBlok = {};
+  Object.entries(atamalar).forEach(([k,v]) => mevcutAtamalarBlok[k] = v);
+  Object.entries(okulAtamalar).forEach(([k,v]) => {
+    if(!mevcutAtamalarBlok[k]) mevcutAtamalarBlok[k] = {ortaId:v.ortaId,y1Id:v.y1Id,y2Id:v.y2Id,dortId:null};
+  });
+
+  const filtrele = (hakem, atananIds=[]) => {
+    const okulMaz = Array.isArray(hakem.mazeretOkul) ? hakem.mazeretOkul : [];
+    const normalMaz = Array.isArray(hakem.mazeret) ? hakem.mazeret : [];
+    // Mazeret: tüm seçili maçların tarihleri için kontrol et (döndükçe tüm maçlarda görev alacak)
+    const herhangiMazeretVar = secili.some(m => okulMaz.includes(m.tarih) || normalMaz.includes(m.tarih));
+    if(herhangiMazeretVar) return false;
+    if(ambargoKontrol(hakem, ilkMac)) return false;
+    if(atananIds.includes(hakem.id)) return false;
+    return true;
+  };
+
+  // Tüm uygun hakemleri bul (hem orta hem yardımcı rolü görebilecekler)
+  const tumUygun = hakemler.filter(h =>
+    (h.rol==='orta'||h.rol==='yardimci'||h.rol==='her ikisi') && filtrele(h)
+  );
+
+  if(mod==='rastgele') tumUygun.sort(()=>Math.random()-0.5);
+  else if(mod==='rating') tumUygun.sort((a,b)=>b.not-a.not);
+  else tumUygun.sort((a,b)=>(a.okulMacSayisi||0)-(b.okulMacSayisi||0));
+
+  // En az atanmış / uygun 3 hakem seç
+  const ekip3 = [];
+  for(const h of tumUygun) {
+    if(ekip3.length === 3) break;
+    // Akrabalık: seçilenlerle çakışmasın
+    const akrabaCakisma = ekip3.some(s => akrabalikCakisiyorMu(h.id, s.id));
+    if(!akrabaCakisma) ekip3.push(h);
+  }
+
+  if(ekip3.length < 2) { toast('Yeterli uygun hakem bulunamadı', 'error'); return; }
+
+  // Her maça dönerek rol ata
+  const blokAtamalar = secili.map((mac, idx) => {
+    const offset = idx % ekip3.length;
+    const orta = ekip3[(0 + offset) % ekip3.length];
+    const y1   = ekip3[(1 + offset) % ekip3.length];
+    const y2   = ekip3.length >= 3 ? ekip3[(2 + offset) % ekip3.length] : null;
+    return {
+      mac,
+      ekip: { ortaId: orta?.id||null, y1Id: y1?.id||null, y2Id: y2?.id||null }
+    };
+  });
+
+  // Onay ekranı — her maç için kimin hangi rolde olduğunu göster
+  const macListStr = blokAtamalar.map(({mac,ekip},idx) => {
+    const o  = hakemler.find(h=>h.id==ekip.ortaId)?.adSoyad||'—';
+    const y1 = hakemler.find(h=>h.id==ekip.y1Id)?.adSoyad||'—';
+    const y2 = hakemler.find(h=>h.id==ekip.y2Id)?.adSoyad||'—';
+    return `• Maç #${mac.no}: ${mac.ev} – ${mac.misafir} (${mac.tarihGoster||mac.tarih})\n  O: ${o}  |  Y1: ${y1}  |  Y2: ${y2}`;
+  }).join('\n');
+
+  const ekipOzet = ekip3.map((h,i)=>`${i+1}. ${h.adSoyad}`).join(', ');
+
+  if(!confirm(`🔄 Dönen Blok Atama — ${secili.length} maç\nKullanılan ekip (${ekip3.length} hakem): ${ekipOzet}\n\n${macListStr}\n\nOnaylıyor musunuz?`)) return;
+
+  blokAtamalar.forEach(({mac, ekip}) => {
+    okulAtamalar[mac.id] = { ...ekip };
+  });
+  _okulMacSayisiGuncelle();
+  renderOkulMaclar(); kaydet();
+  toast(`✅ ${secili.length} maça dönen blok atama yapıldı (${ekip3.length} hakem, dönerek)`, 'success');
+}
+
+function okulAtaGuncelle(macId, rol, val) {
+  if(!okulAtamalar[macId]) okulAtamalar[macId] = {ortaId:null,y1Id:null,y2Id:null};
+  okulAtamalar[macId][rol+'Id'] = val || null;
+  kaydet(); renderOkulMaclar();
+}
+
+function okulAtamalariniTemizle() {
+  if(!confirm('Tüm okul maç atamaları silinsin mi?')) return;
+  okulAtamalar = {};
+  okulGozlemciAtamalari = {};
+  renderOkulMaclar(); kaydet(); toast('Okul atamaları temizlendi');
+}
+
+// ===================== OKUL GÖZLEMCİ ATAMA =====================
+
+function okulGozlemciCakisiyorMu(gozlemciId, mac) {
+  for (const [mid, gid] of Object.entries(okulGozlemciAtamalari)) {
+    if (gid !== gozlemciId) continue;
+    const digerMac = okulMaclar.find(m => m.id == mid);
+    if (!digerMac) continue;
+    if (digerMac.tarih !== mac.tarih) continue;
+    if (digerMac.saat && mac.saat && digerMac.saat !== mac.saat) continue;
+    const statA = (digerMac.stat||'').trim().toLowerCase();
+    const statB = (mac.stat||'').trim().toLowerCase();
+    if (statA && statB && statA !== statB) continue;
+    return true;
+  }
+  return false;
+}
+
+function okulGozlemciAtaGuncelle(macId, val) {
+  okulGozlemciAtamalari[macId] = val || null;
+  kaydet(); renderOkulMaclar();
+}
+
+function okulGozlemciAtamaYap() {
+  if(!okulMaclar.length || !gozlemciler.length) { toast('Gözlemci veya okul maçı yok', 'error'); return; }
+  okulGozlemciAtamalari = {};
+  const sayac = {};
+  gozlemciler.forEach(g => { sayac[g.id] = 0; });
+  okulMaclar.forEach(mac => {
+    const uygun = gozlemciler.filter(g => {
+      const okulMaz = Array.isArray(g.mazeretOkul) ? g.mazeretOkul : [];
+      const normalMaz = Array.isArray(g.mazeret) ? g.mazeret : [];
+      if(okulMaz.includes(mac.tarih) || normalMaz.includes(mac.tarih)) return false;
+      if(okulGozlemciCakisiyorMu(g.id, mac)) return false;
+      return true;
+    });
+    const sirali = [...uygun].sort((a,b) => (sayac[a.id]||0) - (sayac[b.id]||0));
+    if(sirali[0]) {
+      okulGozlemciAtamalari[mac.id] = sirali[0].id;
+      sayac[sirali[0].id] = (sayac[sirali[0].id]||0) + 1;
+    } else {
+      okulGozlemciAtamalari[mac.id] = null;
+    }
+  });
+  renderOkulMaclar(); kaydet();
+  const atanan = Object.values(okulGozlemciAtamalari).filter(Boolean).length;
+  toast(`✅ ${atanan} okul maçına gözlemci atandı`, 'success');
+}
+
+function okulGozlemciSeciliAtamaYap() {
+  const secili = getSeciliOkulMaclar();
+  if(!secili.length) { toast('Önce maç seçin', 'error'); return; }
+  if(!gozlemciler.length) { toast('Gözlemci yok', 'error'); return; }
+  const sayac = {};
+  gozlemciler.forEach(g => {
+    sayac[g.id] = Object.values(okulGozlemciAtamalari).filter(id => id === g.id).length;
+  });
+  let atanan = 0;
+  secili.forEach(mac => {
+    const uygun = gozlemciler.filter(g => {
+      const okulMaz = Array.isArray(g.mazeretOkul) ? g.mazeretOkul : [];
+      const normalMaz = Array.isArray(g.mazeret) ? g.mazeret : [];
+      if(okulMaz.includes(mac.tarih) || normalMaz.includes(mac.tarih)) return false;
+      if(okulGozlemciCakisiyorMu(g.id, mac)) return false;
+      return true;
+    });
+    const sirali = [...uygun].sort((a,b) => (sayac[a.id]||0) - (sayac[b.id]||0));
+    if(sirali[0]) {
+      okulGozlemciAtamalari[mac.id] = sirali[0].id;
+      sayac[sirali[0].id] = (sayac[sirali[0].id]||0) + 1;
+      atanan++;
+    }
+  });
+  renderOkulMaclar(); kaydet();
+  toast(`✅ ${atanan} seçili maça gözlemci atandı`, 'success');
+}
+
+function okulGozlemciAtamalariniTemizle() {
+  if(!confirm('Tüm okul gözlemci atamaları silinsin mi?')) return;
+  okulGozlemciAtamalari = {};
+  renderOkulMaclar(); kaydet(); toast('Okul gözlemci atamaları temizlendi');
+}
+
+function okulGozlemciBolumAta() {
+  const secili = getSeciliOkulMaclar();
+  if(secili.length < 2) { toast('En az 2 maç seçin', 'error'); return; }
+  if(!gozlemciler.length) { toast('Gözlemci yok', 'error'); return; }
+  const mod = document.getElementById('okul-mod').value;
+
+  // Tüm seçili maçların tarihlerinde mazeret olmayan gözlemcileri bul
+  const uygunGozlemciler = gozlemciler.filter(g => {
+    const okulMaz = Array.isArray(g.mazeretOkul) ? g.mazeretOkul : [];
+    const normalMaz = Array.isArray(g.mazeret) ? g.mazeret : [];
+    return !secili.some(m => okulMaz.includes(m.tarih) || normalMaz.includes(m.tarih));
+  });
+
+  if(!uygunGozlemciler.length) { toast('Uygun gözlemci bulunamadı', 'error'); return; }
+
+  // Sıralama — en az atanmış / rating / rastgele
+  const sayac = {};
+  gozlemciler.forEach(g => { sayac[g.id] = Object.values(okulGozlemciAtamalari).filter(id=>id===g.id).length; });
+
+  let sirali;
+  if(mod === 'rastgele') sirali = [...uygunGozlemciler].sort(()=>Math.random()-0.5);
+  else if(mod === 'rating') sirali = [...uygunGozlemciler].sort((a,b)=>b.not-a.not);
+  else sirali = [...uygunGozlemciler].sort((a,b)=>(sayac[a.id]||0)-(sayac[b.id]||0));
+
+  // En uygun TEK gözlemci seçilir, tüm maçlara o atanır
+  const secilenGoz = sirali[0];
+
+  const macListStr = secili.map(m =>
+    `• Maç #${m.no}: ${m.ev} – ${m.misafir} (${m.tarihGoster||m.tarih})`
+  ).join('\n');
+
+  if(!confirm(`Aşağıdaki ${secili.length} maça aynı gözlemci atanacak:\n\n${macListStr}\n\nGözlemci: ${secilenGoz.adSoyad}\n\nOnaylıyor musunuz?`)) return;
+
+  secili.forEach(mac => {
+    okulGozlemciAtamalari[mac.id] = secilenGoz.id;
+  });
+  renderOkulMaclar(); kaydet();
+  toast(`✅ ${secili.length} maça ${secilenGoz.adSoyad} atandı`, 'success');
+}
+
+function renderOkulMaclar() {
+  const tbody = document.getElementById('okul-tbody');
+  if(!tbody) return;
+  if(!okulMaclar.length) { tbody.innerHTML='<tr><td colspan="14" style="text-align:center;color:var(--text3);padding:20px">Henüz okul maçı eklenmedi</td></tr>'; updateOkulStats(); return; }
+  const gozOpts = (secilenId) => gozlemciler.map(g=>`<option value="${g.id}" ${secilenId==g.id?'selected':''}>${g.adSoyad}</option>`).join('');
+  const tumHakemler = hakemler;
+  tbody.innerHTML = okulMaclar.map(mac => {
+    const a = okulAtamalar[mac.id] || {};
+    const gozId = okulGozlemciAtamalari[mac.id];
+    const opts = (secilenId) => tumHakemler.map(h=>`<option value="${h.id}" ${secilenId==h.id?'selected':''}>${h.adSoyad}</option>`).join('');
+    const atamaVar = a.ortaId||a.y1Id||a.y2Id;
+    return `<tr class="${atamaVar?'':''}">
+      <td><input type="checkbox" class="okul-cb" id="okul-cb-${mac.id}"></td>
+      <td><b>${mac.no}</b></td>
+      <td>${mac.tarihGoster||mac.tarih}</td>
+      <td>${mac.saat||'—'}</td>
+      <td>${mac.kategori||'—'}</td>
+      <td>${mac.stat||'—'}</td>
+      <td>${mac.ev}</td>
+      <td>${mac.misafir}</td>
+      <td><span class="badge badge-${mac.zorluk==='kolay'?'easy':mac.zorluk==='orta'?'mid':'hard'}">${mac.zorluk}</span></td>
+      <td><select style="font-size:11px;padding:3px" onchange="okulAtaGuncelle('${mac.id}','orta',this.value)"><option value="">— Seç —</option>${opts(a.ortaId)}</select></td>
+      <td><select style="font-size:11px;padding:3px" onchange="okulAtaGuncelle('${mac.id}','y1',this.value)"><option value="">— Seç —</option>${opts(a.y1Id)}</select></td>
+      <td><select style="font-size:11px;padding:3px" onchange="okulAtaGuncelle('${mac.id}','y2',this.value)"><option value="">— Seç —</option>${opts(a.y2Id)}</select></td>
+      <td><select style="font-size:11px;padding:3px;min-width:110px" onchange="okulGozlemciAtaGuncelle('${mac.id}',this.value)"><option value="">— Gözlemci —</option>${gozOpts(gozId)}</select></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteOkulMac('${mac.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+  updateOkulStats();
+}
+
+function updateOkulStats() {
+  const el = document.getElementById('stats-okul');
+  if(!el) return;
+  const toplam = okulMaclar.length;
+  const atanmis = okulMaclar.filter(m=>(okulAtamalar[m.id]||{}).ortaId).length;
+  el.innerHTML = `
+    <div class="stat-card"><div class="stat-num">${toplam}</div><div class="stat-label">Toplam Maç</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--success)">${atanmis}</div><div class="stat-label">Atanmış</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${toplam-atanmis}</div><div class="stat-label">Atanmamış</div></div>`;
+}
+
+function renderOkulTablo() {
+  const bolum = document.getElementById('okul-tablo-bolum');
+  const icerik = document.getElementById('okul-tablo-icerik');
+  if(!okulMaclar.length){ toast('Okul maçı yok','error'); return; }
+  const gunler = {};
+  okulMaclar.forEach(m => {
+    const gun = m.tarih || 'Tarihsiz';
+    if(!gunler[gun]) gunler[gun] = [];
+    gunler[gun].push(m);
+  });
+  let html = '';
+  Object.keys(gunler).sort().forEach(tarih => {
+    gunler[tarih].forEach(mac => {
+      const a = okulAtamalar[mac.id] || {};
+      const orta = hakemler.find(h=>h.id==a.ortaId);
+      const y1 = hakemler.find(h=>h.id==a.y1Id);
+      const y2 = hakemler.find(h=>h.id==a.y2Id);
+      const gozId = okulGozlemciAtamalari[mac.id];
+      const goz = gozlemciler.find(g=>g.id==gozId);
+      const tarihStr = mac.tarihGoster || tarih;
+      const gunAdi = tarihGunAdi(tarih);
+      const hakemStr = [
+        orta?`O: ${orta.adSoyad}`:'O: ___________',
+        y1?`Y1: ${y1.adSoyad}`:'Y1: ___________',
+        y2?`Y2: ${y2.adSoyad}`:'Y2: ___________',
+      ].join('  –  ');
+      const gozStr = goz ? `GÖZ: ${goz.adSoyad}` : 'GÖZ: _______________';
+      html += `<table class="atama-mac-tablo">
+        <tr class="tr-tarih">
+          <td class="td-tarih"><b>${tarihStr} ${gunAdi}</b></td>
+          <td class="td-spor"><b>${mac.kategori||'OKUL'}</b></td>
+          <td class="td-stat"><b>${mac.stat||'—'}</b></td>
+        </tr>
+        <tr class="tr-takim">
+          <td class="td-takim">${mac.ev} – ${mac.misafir}</td>
+          <td class="td-kef">KEF</td>
+          <td class="td-bos"></td>
+          <td class="td-saat"><b>${mac.saat?'SAAT: '+mac.saat:'SAAT: ___:___'}</b></td>
+        </tr>
+        <tr class="tr-hakem">
+          <td class="td-hakemler" colspan="2">${hakemStr}</td>
+          <td class="td-goz" colspan="2">${gozStr}</td>
+        </tr>
+      </table>`;
+    });
+  });
+  icerik.innerHTML = html;
+  bolum.style.display = 'block';
+  bolum.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ===================== ATAMA KLASÖRÜ =====================
+let _arsivFiltre = 'normal'; // 'normal' | 'okul'
+
+function arsivFiltre(tip) {
+  _arsivFiltre = tip;
+  document.getElementById('arsiv-btn-normal').className = tip==='normal'?'btn btn-primary':'btn btn-outline';
+  document.getElementById('arsiv-btn-okul').className = tip==='okul'?'btn btn-success':'btn btn-outline';
+  renderKlasor();
+}
+
+function normalArsivle() {
+  const hafta = document.getElementById('klasor-normal-ad').value.trim();
+  const tarihAralik = document.getElementById('klasor-normal-tarih').value.trim();
+  if(!hafta) { toast('Hafta adı girin', 'error'); return; }
+  if(!maclar.length) { toast('Arşivlenecek normal maç yok', 'error'); return; }
+
+  if(!confirm(`"${hafta}" normal maçları arşivlensin mi?\n\nArşivlendikten sonra:\n✓ Maçlar ve atamalar temizlenir\n✓ Hakem ve gözlemci kayıtları korunur\n✓ Atama sayıları korunur`)) return;
+
+  const kayit = {
+    id: newId(),
+    tip: 'normal',
+    hafta,
+    tarihAralik: tarihAralik || '',
+    kaydedildi: new Date().toLocaleDateString('tr-TR') + ' ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'}),
+    maclar: JSON.parse(JSON.stringify(maclar)),
+    atamalar: JSON.parse(JSON.stringify(atamalar)),
+    gozlemciAtamalari: JSON.parse(JSON.stringify(gozlemciAtamalari)),
+    hakemler: JSON.parse(JSON.stringify(hakemler)),
+    gozlemciler: JSON.parse(JSON.stringify(gozlemciler)),
+  };
+  atmaArsivi.unshift(kayit);
+
+  // Maçları ve atamaları temizle — hakem/gözlemci kayıtları korunur
+  maclar = [];
+  atamalar = {};
+  gozlemciAtamalari = {};
+  yedekAtamalar = {};
+  seyahatSureleri = {};
+
+  kaydet();
+  document.getElementById('klasor-normal-ad').value = '';
+  document.getElementById('klasor-normal-tarih').value = '';
+  _arsivFiltre = 'normal';
+  renderMaclar(); renderAtama(); renderSeyahatListesi(); renderKlasor();
+  arsivFiltre('normal');
+  toast(`⚽ "${hafta}" arşivlendi — maç listesi temizlendi, yeni liste yüklenebilir`, 'success');
+}
+
+function okulArsivle() {
+  const hafta = document.getElementById('klasor-okul-ad').value.trim();
+  const tarihAralik = document.getElementById('klasor-okul-tarih').value.trim();
+  if(!hafta) { toast('Hafta adı girin', 'error'); return; }
+  if(!okulMaclar.length) { toast('Arşivlenecek okul maçı yok', 'error'); return; }
+
+  if(!confirm(`"${hafta}" okul maçları arşivlensin mi?\n\nArşivlendikten sonra:\n✓ Okul maçları ve atamaları temizlenir\n✓ Hakem ve gözlemci kayıtları korunur\n✓ Atama sayıları korunur`)) return;
+
+  const kayit = {
+    id: newId(),
+    tip: 'okul',
+    hafta,
+    tarihAralik: tarihAralik || '',
+    kaydedildi: new Date().toLocaleDateString('tr-TR') + ' ' + new Date().toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'}),
+    okulMaclar: JSON.parse(JSON.stringify(okulMaclar)),
+    okulAtamalar: JSON.parse(JSON.stringify(okulAtamalar)),
+    okulGozlemciAtamalari: JSON.parse(JSON.stringify(okulGozlemciAtamalari)),
+    hakemler: JSON.parse(JSON.stringify(hakemler)),
+    gozlemciler: JSON.parse(JSON.stringify(gozlemciler)),
+  };
+  atmaArsivi.unshift(kayit);
+
+  // Okul maçlarını ve atamalarını temizle — hakem/gözlemci kayıtları korunur
+  okulMaclar = [];
+  okulAtamalar = {};
+  okulGozlemciAtamalari = {};
+
+  kaydet();
+  document.getElementById('klasor-okul-ad').value = '';
+  document.getElementById('klasor-okul-tarih').value = '';
+  _arsivFiltre = 'okul';
+  renderOkulMaclar(); renderKlasor();
+  arsivFiltre('okul');
+  toast(`🏫 "${hafta}" arşivlendi — okul maç listesi temizlendi, yeni liste yüklenebilir`, 'success');
+}
+
+// Eski fonksiyon — geriye dönük uyumluluk için korunuyor
+function haftyaKaydet() { normalArsivle(); }
+
+function arsivSil(id) {
+  if(!confirm('Bu kayıt silinsin mi?')) return;
+  atmaArsivi = atmaArsivi.filter(a=>a.id!==id);
+  kaydet(); renderKlasor(); toast('Silindi');
+}
+
+function tumArsivSil() {
+  if(!confirm('TÜM ARŞİV SİLİNSİN? Bu işlem geri alınamaz!')) return;
+  atmaArsivi = [];
+  kaydet(); renderKlasor(); toast('Arşiv temizlendi');
+}
+
+function arsivGoster(id) {
+  const k = atmaArsivi.find(a=>a.id===id);
+  if(!k) return;
+  const detay = document.getElementById('klasor-detay');
+  detay.style.display = 'block';
+  detay.scrollIntoView({ behavior:'smooth', block:'start' });
+
+  const kayitHakemler = k.hakemler || [];
+  const getHAd = (hid) => (kayitHakemler.find(h=>h.id==hid)||{}).adSoyad||'—';
+  const getGAd = (gid) => ((k.gozlemciler||[]).find(g=>g.id==gid)||{}).adSoyad||'—';
+
+  let icerikHtml = '';
+
+  if(k.tip === 'okul' || k.okulMaclar) {
+    const liste = k.okulMaclar || [];
+    const atamaObj = k.okulAtamalar || {};
+    const gozObj = k.okulGozlemciAtamalari || {};
+    icerikHtml = `
+      <div style="display:inline-block;background:#e8f5ee;color:#059669;border-radius:4px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:10px">🏫 OKUL MAÇLARI ARŞİVİ — ${liste.length} maç</div>
+      ${liste.length ? `<div class="tbl-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Ev Okulu</th><th>Misafir Okul</th><th>Orta</th><th>1.Y</th><th>2.Y</th><th>Gözlemci</th></tr></thead><tbody>
+        ${liste.map(m=>{const a=atamaObj[m.id]||{};return `<tr><td><b>${m.no}</b></td><td>${m.tarihGoster||m.tarih}</td><td>${m.saat||'—'}</td><td>${m.ev}</td><td>${m.misafir}</td><td>${getHAd(a.ortaId)}</td><td>${getHAd(a.y1Id)}</td><td>${getHAd(a.y2Id)}</td><td>${getGAd(gozObj[m.id])}</td></tr>`;}).join('')}
+      </tbody></table></div>` : '<p style="color:var(--text3);font-size:12px">Maç bulunamadı.</p>'}`;
+  } else {
+    // Normal maç arşivi
+    const liste = k.maclar || [];
+    const atamaObj = k.atamalar || {};
+    const gozObj = k.gozlemciAtamalari || {};
+    icerikHtml = `
+      <div style="display:inline-block;background:#e8f0fb;color:var(--primary);border-radius:4px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:10px">⚽ NORMAL MAÇLAR ARŞİVİ — ${liste.length} maç</div>
+      ${liste.length ? `<div class="tbl-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Ev</th><th>Misafir</th><th>Orta</th><th>1.Y</th><th>2.Y</th><th>Gözlemci</th></tr></thead><tbody>
+        ${liste.map(m=>{const a=atamaObj[m.id]||{};return `<tr><td><b>${m.no}</b></td><td>${m.tarihGoster||m.tarih}</td><td>${m.saat||'—'}</td><td>${m.ev}</td><td>${m.misafir}</td><td>${getHAd(a.ortaId)}</td><td>${getHAd(a.y1Id)}</td><td>${getHAd(a.y2Id)}</td><td>${getGAd(gozObj[m.id])}</td></tr>`;}).join('')}
+      </tbody></table></div>` : '<p style="color:var(--text3);font-size:12px">Maç bulunamadı.</p>'}`;
+  }
+
+  detay.innerHTML = `
+    <div class="klasor-detay-kart">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:var(--primary)">${k.tip==='okul'?'🏫':'⚽'} ${k.hafta}</div>
+          <div style="font-size:12px;color:var(--text3)">${k.tarihAralik?'📅 '+k.tarihAralik+' — ':''} 💾 ${k.kaydedildi}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('klasor-detay').style.display='none'">✕ Kapat</button>
+          <button class="btn btn-warning btn-sm" onclick="arsivdenYukle('${k.id}')">🔄 Yükle</button>
+        </div>
+      </div>
+      ${icerikHtml}
+    </div>`;
+}
+
+function arsivdenYukle(id) {
+  const k = atmaArsivi.find(a=>a.id===id);
+  if(!k) return;
+  const tip = k.tip || (k.maclar ? 'normal' : 'okul');
+  const uyari = tip==='okul'
+    ? `"${k.hafta}" okul maçları yüklensin mi?\n\nMevcut okul maçları ve atamaları değişir.\nHakem/gözlemci kayıtları korunur.`
+    : `"${k.hafta}" normal maçlar yüklensin mi?\n\nMevcut normal maçlar ve atamaları değişir.\nHakem/gözlemci kayıtları korunur.`;
+  if(!confirm(uyari)) return;
+  if(tip === 'normal') {
+    maclar = JSON.parse(JSON.stringify(k.maclar||[]));
+    atamalar = JSON.parse(JSON.stringify(k.atamalar||{}));
+    gozlemciAtamalari = JSON.parse(JSON.stringify(k.gozlemciAtamalari||{}));
+    // Hakem/gözlemci kayıtlarına DOKUNMA — sadece atama sayılarını güncelle
+    hakemler.forEach(h => h.macSayisi = 0);
+    Object.values(atamalar).forEach(a => {
+      [a.ortaId,a.y1Id,a.y2Id,a.dortId].forEach(id => {
+        const h = hakemler.find(x=>x.id==id); if(h) h.macSayisi=(h.macSayisi||0)+1;
+      });
+    });
+    kaydet(); renderMaclar(); renderAtama(); renderSeyahatListesi();
+  } else {
+    okulMaclar = JSON.parse(JSON.stringify(k.okulMaclar||[]));
+    okulAtamalar = JSON.parse(JSON.stringify(k.okulAtamalar||{}));
+    okulGozlemciAtamalari = JSON.parse(JSON.stringify(k.okulGozlemciAtamalari||{}));
+    // Okul atama sayılarını güncelle
+    _okulMacSayisiGuncelle();
+    kaydet(); renderOkulMaclar();
+  }
+  toast(`✅ "${k.hafta}" yüklendi`, 'success');
+}
+
+function renderKlasor() {
+  const el = document.getElementById('klasor-listesi');
+  if(!el) return;
+  // Sekme butonlarını güncelle
+  const btnN = document.getElementById('arsiv-btn-normal');
+  const btnO = document.getElementById('arsiv-btn-okul');
+  if(btnN) btnN.className = _arsivFiltre==='normal'?'btn btn-primary':'btn btn-outline';
+  if(btnO) btnO.className = _arsivFiltre==='okul'?'btn btn-success':'btn btn-outline';
+
+  const filtreli = atmaArsivi.filter(k => {
+    const kTip = k.tip || (k.maclar ? 'normal' : 'okul');
+    return kTip === _arsivFiltre;
+  });
+
+  if(!filtreli.length) {
+    const tipAd = _arsivFiltre==='okul' ? 'okul maçı' : 'normal maç';
+    el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">Henüz ${tipAd} arşiv kaydı yok.</div>`;
+    return;
+  }
+
+  el.innerHTML = filtreli.map(k => {
+    const kTip = k.tip || (k.maclar ? 'normal' : 'okul');
+    const macSayisi = kTip==='normal' ? (k.maclar||[]).length : (k.okulMaclar||[]).length;
+    const atanmis = kTip==='normal'
+      ? Object.keys(k.atamalar||{}).filter(id=>(k.atamalar[id]||{}).ortaId).length
+      : Object.keys(k.okulAtamalar||{}).filter(id=>(k.okulAtamalar[id]||{}).ortaId).length;
+    const ikon = kTip==='okul' ? '🏫' : '⚽';
+    const renkBorder = kTip==='okul' ? 'border-left:4px solid #059669' : 'border-left:4px solid var(--primary-light)';
+    return `<div class="klasor-kart" style="${renkBorder}">
+      <div style="font-size:26px">${ikon}</div>
+      <div class="klasor-kart-bilgi">
+        <div class="klasor-kart-ad">${k.hafta}</div>
+        ${k.tarihAralik?`<div class="klasor-kart-tarih">📅 ${k.tarihAralik}</div>`:''}
+        <div class="klasor-kart-sayac">${macSayisi} maç • ${atanmis} atanmış</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">💾 ${k.kaydedildi}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" onclick="arsivGoster('${k.id}')">👁️ Görüntüle</button>
+        <button class="btn btn-warning btn-sm" onclick="arsivdenYukle('${k.id}')">🔄 Yükle</button>
+        <button class="btn btn-danger btn-sm" onclick="arsivSil('${k.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+const _calState = {
+  hakem:    { yil: new Date().getFullYear(), ay: new Date().getMonth(), secilenGunler: [] },
+  gozlemci: { yil: new Date().getFullYear(), ay: new Date().getMonth(), secilenGunler: [] },
+  hakemOkul:    { yil: new Date().getFullYear(), ay: new Date().getMonth(), secilenGunler: [] },
+  gozlemciOkul: { yil: new Date().getFullYear(), ay: new Date().getMonth(), secilenGunler: [] }
+};
+const _AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const _GUNLER = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+
+// gg.aa.yyyy veya YYYY-MM-DD → YYYY-MM-DD
+function mazeretToISO(d) {
+  if(!d) return '';
+  d = d.trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  if(/^\d{2}\.\d{2}\.\d{4}$/.test(d)) {
+    const [g,a,y] = d.split('.');
+    return `${y}-${a}-${g}`;
+  }
+  return d;
+}
+function isoToTR(iso) {
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}.${m}.${y}`;
+}
+function calPrevMonth(tip) {
+  const s = _calState[tip];
+  s.ay--;
+  if(s.ay < 0) { s.ay = 11; s.yil--; }
+  renderCalendar(tip);
+}
+function calNextMonth(tip) {
+  const s = _calState[tip];
+  s.ay++;
+  if(s.ay > 11) { s.ay = 0; s.yil++; }
+  renderCalendar(tip);
+}
+function calToggleDay(tip, isoDate) {
+  const s = _calState[tip];
+  const idx = s.secilenGunler.indexOf(isoDate);
+  if(idx >= 0) s.secilenGunler.splice(idx, 1);
+  else s.secilenGunler.push(isoDate);
+  renderCalendar(tip);
+  renderMazeretTags(tip);
+}
+function calRemoveDay(tip, isoDate) {
+  const s = _calState[tip];
+  s.secilenGunler = s.secilenGunler.filter(d=>d!==isoDate);
+  renderCalendar(tip);
+  renderMazeretTags(tip);
+}
+
+// tip: 'hakem' | 'gozlemci' | 'hakemOkul' | 'gozlemciOkul'
+function _calTagsElId(tip) {
+  if(tip==='hakem') return 'mh-mazeret-tags';
+  if(tip==='gozlemci') return 'mg-mazeret-tags';
+  if(tip==='hakemOkul') return 'mh-okul-mazeret-tags';
+  if(tip==='gozlemciOkul') return 'mg-okul-mazeret-tags';
+  return '';
+}
+function _calWrapperElId(tip) {
+  if(tip==='hakem') return 'mh-cal';
+  if(tip==='gozlemci') return 'mg-cal';
+  if(tip==='hakemOkul') return 'mh-okul-cal';
+  if(tip==='gozlemciOkul') return 'mg-okul-cal';
+  return '';
+}
+
+function renderMazeretTags(tip) {
+  const el = document.getElementById(_calTagsElId(tip));
+  if(!el) return;
+  const sorted = [..._calState[tip].secilenGunler].sort();
+  if(!sorted.length) { el.innerHTML = '<span style="font-size:12px;color:var(--text3)">Henüz mazeret günü seçilmedi</span>'; return; }
+  el.innerHTML = sorted.map(d =>
+    `<span class="mazeret-tag">${isoToTR(d)}<button onclick="calRemoveDay('${tip}','${d}')" title="Kaldır">×</button></span>`
+  ).join('');
+}
+function renderCalendar(tip) {
+  const el = document.getElementById(_calWrapperElId(tip));
+  if(!el) return;
+  const s = _calState[tip];
+  const { yil, ay, secilenGunler } = s;
+  // Maç günleri: okul takvimler için okulMaclar kullan
+  const isOkul = tip==='hakemOkul' || tip==='gozlemciOkul';
+  const macGunleri = isOkul
+    ? okulMaclar.map(m=>m.tarih).filter(Boolean)
+    : maclar.map(m=>m.tarih).filter(Boolean);
+  // Ayın ilk günü (Pazartesi=0 bazlı)
+  const ilkGun = new Date(yil, ay, 1);
+  const sonGun = new Date(yil, ay+1, 0);
+  let baslangicGun = ilkGun.getDay() - 1; // JS: 0=Pzr
+  if(baslangicGun < 0) baslangicGun = 6;
+  const bugun = new Date(); bugun.setHours(0,0,0,0);
+  let html = `<div class="cal-header">
+    <button class="cal-nav" onclick="calPrevMonth('${tip}')">‹</button>
+    <span>${_AYLAR[ay]} ${yil}</span>
+    <button class="cal-nav" onclick="calNextMonth('${tip}')">›</button>
+  </div>
+  <div class="cal-grid">`;
+  _GUNLER.forEach(g => html += `<div class="cal-day-name">${g}</div>`);
+  for(let i=0;i<baslangicGun;i++) html += `<div class="cal-day cal-empty"></div>`;
+  for(let d=1; d<=sonGun.getDate(); d++) {
+    const iso = `${yil}-${String(ay+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isMazeret = secilenGunler.includes(iso);
+    const isMac = macGunleri.includes(iso);
+    const dt = new Date(yil,ay,d); dt.setHours(0,0,0,0);
+    const isBugun = dt.getTime()===bugun.getTime();
+    let cls = 'cal-day';
+    if(isMazeret) cls += ' cal-mazeret';
+    if(isMac) cls += ' cal-mac';
+    if(isBugun) cls += ' cal-today';
+    const title = isMac ? (isMazeret?'Mazeret + Maç Günü':'Maç var bu tarihte — mazeret eklenirse atama yapılmaz') : '';
+    html += `<div class="${cls}" onclick="calToggleDay('${tip}','${iso}')" title="${title}">${d}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function switchCalTab(prefix, panelTip) {
+  // prefix: 'mh' veya 'mg'
+  ['normal','okul'].forEach(t => {
+    document.getElementById(`${prefix}-tab-${t}`).classList.toggle('active', t===panelTip);
+    document.getElementById(`${prefix}-panel-${t}`).classList.toggle('active', t===panelTip);
+  });
+  // Takvimi render et
+  if(prefix==='mh') renderCalendar(panelTip==='okul' ? 'hakemOkul' : 'hakem');
+  else renderCalendar(panelTip==='okul' ? 'gozlemciOkul' : 'gozlemci');
+}
+
+// ===================== GOOGLE FORM CSV IMPORT =====================
+
+function importFormCSV(input, tip) {
+  const file = input.files[0];
+  if(!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if(ext === 'csv') {
+    const reader = new FileReader();
+    reader.onload = e => { _parseFormCSV(e.target.result, tip); input.value = ''; };
+    reader.readAsText(file, 'UTF-8');
+  } else if(ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        // SheetJS ile oku
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const csv = XLSX.utils.sheet_to_csv(sheet);
+        _parseFormCSV(csv, tip);
+      } catch(err) {
+        const log = document.getElementById('form-import-log');
+        log.style.display = 'block';
+        log.innerHTML = '❌ Excel okunamadı: ' + err.message;
+      }
+      input.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const log = document.getElementById('form-import-log');
+    log.style.display = 'block';
+    log.innerHTML = '❌ Desteklenmeyen dosya türü. CSV veya Excel (.xlsx) yükleyin.';
+    input.value = '';
+  }
+}
+
+// Türkçe ay adlarını sayıya çevir
+const _AY_MAP = {
+  'ocak':1,'şubat':2,'subat':2,'mart':3,'nisan':4,'mayıs':5,'mayis':5,
+  'haziran':6,'temmuz':7,'ağustos':8,'agustos':8,'eylül':9,'eylul':9,
+  'ekim':10,'kasım':11,'kasim':11,'aralık':12,'aralik':12
+};
+
+// Tek tarih metnini YYYY-MM-DD'ye çevir — başarısızsa null
+function _metindenISO(parca) {
+  parca = parca.trim().replace(/\s+/g,' ');
+  if(!parca) return null;
+
+  // GG.AA.YYYY veya GG/AA/YYYY
+  let m = parca.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+
+  // YYYY-MM-DD
+  m = parca.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(m) return parca;
+
+  // GG AYADI [GÜNADI] — örn: "23 MAYIS" veya "23 MAYIS CUMARTESİ"
+  m = parca.match(/^(\d{1,2})\s+([A-ZÇĞİÖŞÜa-zçğışöüı]+)(\s+\S+)?$/);
+  if(m) {
+    const gun = m[1].padStart(2,'0');
+    const ayAdi = m[2].toLowerCase()
+      .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+      .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c').replace(/â/g,'a');
+    // Türkçe normalize
+    const ayNo = _AY_MAP[ayAdi] || _AY_MAP[m[2].toLowerCase()];
+    if(ayNo) {
+      const yil = new Date().getFullYear();
+      return `${yil}-${String(ayNo).padStart(2,'0')}-${gun}`;
+    }
+  }
+  return null;
+}
+
+// Tarih metninden ISO tarih listesi çıkar (virgülle ayrılmış)
+function _tarihleriCikart(metin) {
+  if(!metin) return [];
+  return metin.split(',')
+    .map(p => _metindenISO(p))
+    .filter(Boolean);
+}
+
+function _parseFormCSV(text, tip) {
+  const log = document.getElementById('form-import-log');
+  log.style.display = 'block';
+
+  function parseRow(line) {
+    const cols = []; let cur = '', inQ = false;
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==='"'){inQ=!inQ;}
+      else if(c===','&&!inQ){cols.push(cur.trim().replace(/^"|"$/g,''));cur='';}
+      else{cur+=c;}
+    }
+    cols.push(cur.trim().replace(/^"|"$/g,''));
+    return cols;
+  }
+
+  const satirlar = text.split('\n').map(s=>s.replace(/\r$/,'')).filter(s=>s.trim());
+  if(satirlar.length < 2) { log.innerHTML = '❌ CSV boş veya geçersiz.'; return; }
+
+  const basliklar = parseRow(satirlar[0]).map(b=>b.toLowerCase());
+
+  // Sütun indekslerini bul — esnek eşleştirme
+  const colDurum   = basliklar.findIndex(b => /durum|rol|tip/i.test(b));
+  const colAd      = basliklar.findIndex(b => /ad.?soyad|adiniz|isim|name/i.test(b));
+  const colMazeret = basliklar.findIndex(b => /mazaret|mazeret|müsait|musait|günler|gunler|gününüzü|gununuzu/i.test(b));
+
+  if(colAd < 0) {
+    log.innerHTML = `❌ "ADINIZ SOYADINIZ" sütunu bulunamadı.<br>Bulunan başlıklar: <b>${basliklar.join(' | ')}</b>`;
+    return;
+  }
+  if(colMazeret < 0) {
+    log.innerHTML = `❌ Mazeret/Müsaitlik sütunu bulunamadı.<br>Bulunan başlıklar: <b>${basliklar.join(' | ')}</b>`;
+    return;
+  }
+
+  let islendiH=0, islendiG=0, bulunamayanlar=[];
+
+  for(let r=1; r<satirlar.length; r++) {
+    const cols = parseRow(satirlar[r]);
+    if(cols.every(c=>!c)) continue;
+
+    const adSoyad = (cols[colAd]||'').trim();
+    if(!adSoyad) continue;
+
+    const durumRaw = colDurum>=0 ? (cols[colDurum]||'').toLowerCase() : '';
+    const isGoz = /göz|goz|gözlemci|gozlemci/.test(durumRaw);
+    const isHakem = /hakem/.test(durumRaw) || (!isGoz && colDurum>=0);
+    const ikisiDe = colDurum < 0; // Sütun yoksa her ikisine de yaz
+
+    const tarihMetni = (cols[colMazeret]||'').replace(/"/g,'').trim();
+    const tarihler = _tarihleriCikart(tarihMetni);
+
+    let eslesen = false;
+
+    if(isHakem || ikisiDe) {
+      const hakem = _adEsles(adSoyad, hakemler);
+      if(hakem) {
+        if(tip === 'normal') {
+          hakem.mazeret = [...new Set([...(hakem.mazeret||[]), ...tarihler])];
+        } else {
+          // Okul: yazılanlar müsait → bunlar dışındakiler mazeret
+          // Mevcut okul maç tarihlerinden müsait olmayanları bul
+          const okulTarihleri = [...new Set(okulMaclar.map(m=>m.tarih).filter(Boolean))];
+          const mazOkul = okulTarihleri.filter(t => !tarihler.includes(t));
+          hakem.mazeretOkul = [...new Set([...(hakem.mazeretOkul||[]), ...mazOkul])];
+        }
+        islendiH++; eslesen = true;
+      }
+    }
+
+    if(isGoz || ikisiDe) {
+      const goz = _adEsles(adSoyad, gozlemciler);
+      if(goz) {
+        if(tip === 'normal') {
+          goz.mazeret = [...new Set([...(goz.mazeret||[]), ...tarihler])];
+        } else {
+          const okulTarihleri = [...new Set(okulMaclar.map(m=>m.tarih).filter(Boolean))];
+          const mazOkul = okulTarihleri.filter(t => !tarihler.includes(t));
+          goz.mazeretOkul = [...new Set([...(goz.mazeretOkul||[]), ...mazOkul])];
+        }
+        islendiG++; eslesen = true;
+      }
+    }
+
+    if(!eslesen) bulunamayanlar.push(adSoyad);
+  }
+
+  kaydet();
+  const tipAd = tip==='normal' ? '⚽ Normal Maç Mazeret' : '🏫 Okul Maçı Müsaitlik';
+  let msg = `${tipAd} yüklendi.<br>✅ ${islendiH} hakem, ${islendiG} gözlemci güncellendi.`;
+  if(bulunamayanlar.length) {
+    msg += `<br><br>⚠️ <b>Eşleşemeyen isimler (${bulunamayanlar.length}):</b><br>`;
+    msg += bulunamayanlar.map(ad => {
+      // En yakın ismi bul (öneri)
+      const norm = s => (s||'').toLowerCase().replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c').replace(/\s+/g,' ').trim();
+      const a = norm(ad);
+      const tumKisiler = [...hakemler, ...gozlemciler];
+      let enYakin = null, enYakinSkor = 0;
+      tumKisiler.forEach(k => {
+        const s = norm(k.adSoyad||'');
+        const kelimeler = a.split(' ');
+        const skor = kelimeler.filter(k2 => s.includes(k2)).length / kelimeler.length;
+        if(skor > enYakinSkor) { enYakinSkor = skor; enYakin = k.adSoyad; }
+      });
+      const oneri = enYakin && enYakinSkor > 0.3 ? ` <span style="color:var(--primary)">→ Sisteme "${enYakin}" olarak kayıtlı olabilir</span>` : '';
+      return `• <b>${ad}</b>${oneri}`;
+    }).join('<br>');
+  }
+  log.innerHTML = msg;
+  toast(`✅ Form işlendi — ${islendiH+islendiG} kişi güncellendi`, 'success');
+}
+
+function _adEsles(aranan, liste) {
+  const norm = s => (s||'').toLowerCase()
+    .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+    .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+    .replace(/â/g,'a').replace(/î/g,'i').replace(/û/g,'u')
+    .replace(/\s+/g,' ').trim();
+
+  const a = norm(aranan);
+  const adKelimeler = a.split(' ').filter(Boolean);
+
+  // 1) Tam eşleşme
+  let esles = liste.find(k => norm(k.adSoyad||`${k.ad||''} ${k.soyad||''}`) === a);
+  if(esles) return esles;
+
+  // 2) Sistem adı arananı içeriyor (veya tam tersi)
+  esles = liste.find(k => {
+    const s = norm(k.adSoyad||`${k.ad||''} ${k.soyad||''}`);
+    return s.includes(a) || a.includes(s);
+  });
+  if(esles) return esles;
+
+  // 3) Kelime bazlı: tüm kelimeleri içeriyor mu (sıra farklı olsa bile)
+  esles = liste.find(k => {
+    const s = norm(k.adSoyad||`${k.ad||''} ${k.soyad||''}`);
+    const sKelimeler = s.split(' ').filter(Boolean);
+    return adKelimeler.every(k => sKelimeler.includes(k));
+  });
+  if(esles) return esles;
+
+  // 4) Çoğunluk eşleşme: kelimelerin en az 2/3'ü uyuşuyor
+  esles = liste.find(k => {
+    const s = norm(k.adSoyad||`${k.ad||''} ${k.soyad||''}`);
+    const sKelimeler = s.split(' ').filter(Boolean);
+    const eslesenSayi = adKelimeler.filter(k => sKelimeler.includes(k)).length;
+    return eslesenSayi >= Math.max(1, Math.ceil(adKelimeler.length * 0.66));
+  });
+  return esles || null;
+}
+
+function formSablonIndir(tip) {
+  const baslik = ['Durumunuzu seçiniz?', 'ADINIZ SOYADINIZ',
+    tip==='normal' ? 'MAZARET GÜNÜNÜZÜ GİRİNİZ' : 'MÜSAİT OLDUĞUNUZ GÜNLER',
+    'AÇIKLAMA'];
+  const ornek1 = tip==='normal'
+    ? ['HAKEM', 'Ad Soyad', '23.05.2025, 24.05.2025', 'Şehir dışındayım']
+    : ['HAKEM', 'Ad Soyad', '10.03.2025, 17.03.2025, 24.03.2025', 'Müsait olduğum günler'];
+  const ornek2 = tip==='normal'
+    ? ['GÖZLEMCİ', 'Ad Soyad', '23 MAYIS CUMARTESİ', '']
+    : ['GÖZLEMCİ', 'Ad Soyad', '10 MART, 17 MART, 07 NİSAN', ''];
+  const csv = [baslik, ornek1, ornek2].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = tip==='normal' ? 'normal_mac_mazeret_sablon.csv' : 'okul_mac_musaitlik_sablon.csv';
+  a.click();
+  toast('📄 Şablon indirildi', 'success');
+}
+
+yukle(); renderHakemler(); renderMaclar(); renderGozlemciler(); renderAtama(); renderSeyahatListesi(); renderOkulMaclar(); renderKlasor();
+</script>
+</body>
+</html>
